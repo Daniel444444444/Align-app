@@ -120,7 +120,7 @@ export async function saveAccountPreferences(preferences: Preferences) {
   const { error } = await backend().rpc('save_preferences', {
     p_name: preferences.name, p_lifestyle: preferences.lifestyle,
     p_priority: preferences.priority, p_challenge: preferences.challenge,
-    p_schedule: preferences.schedule, p_theme: preferences.theme,
+    p_schedule: preferences.schedule, p_theme: preferences.theme, p_timezone: preferences.timezone,
   })
   if (error) throw error
 }

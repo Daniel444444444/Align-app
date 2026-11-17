@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. This roadmap divides the work into reviewable stages. Stage 1 is implemented and awaiting approval. Stage 2A is the next implementation stage after approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. The user's Stage 2A prompt sets authentication and database work as the current stage. Stage 2A passed the local review on November 17, 2026 and is ready for user approval, with live verification items below. Stage 2B requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -14,7 +14,7 @@
 
 ### Remaining
 
-- Obtain user approval before starting Stage 2A. Full task and project management is the next implementation milestone.
+- Continue the authenticated database foundation under the user's revised Stage 2A scope.
 - With a configured Supabase project, verify email delivery and confirmation, password-reset links, and account persistence across browsers. Follow [the setup guide](README.md) for the migration, environment variables, and redirect URLs.
 
 ### Known limitations
@@ -24,12 +24,40 @@
 
 ## Stage 2 · Tasks, calendar, routines, and habits
 
-### 2A · Tasks and projects
+### 2A · Authentication and database
+
+#### Completed
+
+- Verified the configured Supabase project responds, email authentication is enabled, and anonymous profile access returns HTTP 401.
+- Reused email registration, login, logout, password-reset request and recovery screens, authenticated workspace gating, and owner-scoped onboarding.
+- Added editable, validated timezone preferences with a new additive migration. Profile, timezone, appearance, and onboarding records persist in Supabase. Kept the earlier preferences function signature available for existing clients.
+- Preserved the 26-table relational foundation and owner RLS. Account screens load saved records and use empty states for new users. Demo data stays in a labeled browser store.
+- Fixed competing appearance listeners so a device theme change respects an authenticated user's saved choice.
+- Passed the strict TypeScript and production build, Oxlint, a browser authentication suite with a simulated Supabase API, and a separate demo/mobile regression check. Browser checks covered login failure and retry, gated sections, onboarding, timezone validation and saving, theme, refresh, sign-out/sign-in persistence, and a recovery link followed by password update.
+- Applied both migrations to local PostgreSQL and verified anonymous denial across all 26 tables, two-user owner isolation, foreign-owner insert/update/delete and relationship denial, repeatable onboarding, and compatibility with older preference calls.
+- Hardened settings saves to skip unchanged values and avoid an unnecessary dashboard reload after a successful save. The user's intermittent error stopped before its original cause could be identified.
+- Restricted demo entry to development builds. Production builds ignore saved demo-entry flags. An authenticated owner-only hosted demo remains a launch preparation task if hosted demo access is desired.
+- Regression checks passed for unchanged and reverted settings, changed appearance without dashboard reads, shared-session tabs, separate browser contexts, local demo entry, and production demo exclusion including stale demo flags. Strict type checks, the production build and Oxlint passed.
+
+#### Setup and remaining verification
+
+- Ensure `202611170001_profile_preferences.sql` has been applied once in the Supabase SQL Editor. Skip this setup step if it already succeeded. The original foundation migration remains in place.
+- The user has exercised live signup. Verify emailed reset links, saved settings after refresh and sign-out/sign-in, and two separate real accounts in different browser profiles or different browsers. Local authentication checks use a simulated API and PostgreSQL.
+- Keep full tasks, calendar and routine editing in the later stages. The existing quick capture workflow stays available.
+
+#### Review results and known issues
+
+- On November 17, 2026, strict TypeScript and the production build passed. Oxlint 1.94.0 returned zero diagnostics across 12 source/configuration files. The repository has no dedicated test or lint scripts; temporary browser/database checks and a temporary lint installation were used for this review.
+- Browser tests passed for registration confirmation state, reset request and recovery/password update, authenticated navigation, skippable onboarding, unchanged/reverted settings, invalid timezone feedback, save failure/retry, appearance, task completion and persistence, and sign-out/sign-in.
+- Separate browser contexts held distinct accounts and same-context tabs restored the shared account. Local demo/mobile checks and responsive widths from 320 to 1440 pixels passed. The production preview excluded demo access and ignored stale demo flags.
+- Both migrations passed in local PostgreSQL, including anonymous denial for all 26 tables, two-owner isolation, foreign-owner read/write/delete/link denial, retry-safe onboarding, repeated settings saves, and invalid-timezone rollback.
+- No new functional failure was found during this review. The previously reported intermittent save error is currently absent and its original cause remains unknown.
+- A hosted owner-only demo still needs authenticated authorization before launch. Development demo access is local, and the production demo entry is disabled.
+
+### 2B · Tasks, projects, calendar and time blocking
 
 - Add task creation, editing, deletion, completion, priorities, categories, due dates, subtasks, estimated durations, and recurring instances. Support Inbox, Today, Upcoming, and Completed views.
 - Add project detail pages for tasks, deadlines, notes, and progress. Verify that task changes update Today and Plan from the same saved records.
-
-### 2B · Calendar and time blocking
 
 - Implement day, week, and month views with event creation, editing, deletion, and rescheduling. Include categories, notes, recurrence, reminder records, and optional linked tasks.
 - Schedule tasks into time blocks and test all-day boundaries, timezone changes, daylight saving transitions, and recurring event edits. Keep calendar provider sync outside this release.

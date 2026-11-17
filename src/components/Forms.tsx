@@ -21,7 +21,7 @@ function SelectField({ label, value, options, change }: {
   </div>
 }
 
-export function AuthScreen({ demo }: { demo: () => void }) {
+export function AuthScreen({ demo }: { demo?: () => void }) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -86,8 +86,10 @@ export function AuthScreen({ demo }: { demo: () => void }) {
           </button>
           {mode === 'signin' && <button type="button" className="text-button" disabled={busy} onClick={() => switchMode('reset')}>Forgot password?</button>}
         </div>
-      </form> : <p className="muted">Accounts are available once Align is connected to a Supabase project. You can explore the demo now.</p>}
-      <button className="button secondary w-full" onClick={demo}>Open demo workspace <ArrowRight size={16} /></button>
+      </form> : <p className="muted">{demo
+        ? 'Accounts are available once Align is connected to a Supabase project. You can explore the demo now.'
+        : 'Account access is temporarily unavailable. Please try again later.'}</p>}
+      {demo && <button className="button secondary w-full" onClick={demo}>Open demo workspace <ArrowRight size={16} /></button>}
     </section>
   </main>
 }
@@ -209,7 +211,13 @@ export function PreferencesForm({ values, save }: { values: Preferences; save: (
     setBusy(true)
     setFailure('')
     try {
-      await save({ ...draft, name: draft.name.trim() })
+      let timezone: string
+      try {
+        timezone = new Intl.DateTimeFormat('en', { timeZone: draft.timezone.trim() }).resolvedOptions().timeZone
+      } catch {
+        throw new Error('Enter a timezone such as America/Los_Angeles or Europe/London.')
+      }
+      await save({ ...draft, name: draft.name.trim(), timezone })
     } catch (error) {
       setFailure(errorMessage(error))
     } finally {
@@ -227,7 +235,8 @@ export function PreferencesForm({ values, save }: { values: Preferences; save: (
         <select id={appearanceId} value={draft.theme} onChange={(event) => change('theme', event.target.value)}>
         <option value="system">Use device setting</option><option value="light">Light</option><option value="dark">Dark</option>
       </select></div>
-      <p className="field-timezone">Timezone<strong>{values.timezone}</strong></p>
+      <label className="field">Timezone<input value={draft.timezone} required maxLength={80}
+        placeholder="America/Los_Angeles" onChange={(event) => change('timezone', event.target.value)} /></label>
     </div>
     {failure && <p className="form-error" role="alert">{failure}</p>}
     <button className="button primary" disabled={busy}>{busy ? 'Saving…' : 'Save preferences'}</button>

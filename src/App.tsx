@@ -4,6 +4,7 @@ import { AuthScreen, OnboardingScreen, PasswordRecovery } from './components/For
 import { Shell } from './components/Shell'
 import { Wordmark } from './components/ui'
 import { loadDemo, saveDemo } from './lib/demo'
+import { demoEnabled } from './lib/features'
 import { dateKey, type Onboarding, type Preferences, type Priority, type Task, type Workspace } from './lib/model'
 import {
   errorMessage, finishOnboarding, insertTask, loadAccount, loadWorkspace,
@@ -22,8 +23,9 @@ function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) 
   </main>
 }
 
-function useTheme(theme: Preferences['theme']) {
+function useTheme(theme: Preferences['theme'] | undefined) {
   useEffect(() => {
+    if (!theme) return
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     function update() {
       const dark = theme === 'dark' || (theme === 'system' && media.matches)
@@ -118,8 +120,18 @@ function WorkspaceScreen({ initial, session, account }: {
   }
 
   async function savePreferences(values: Preferences) {
-    if (userId) await saveAccountPreferences(values)
+    const unchanged = (Object.keys(values) as (keyof Preferences)[])
+      .every((key) => values[key] === preferences[key])
+    if (unchanged) {
+      setStatus('Preferences saved')
+      return
+    }
+    if (userId) {
+      await saveAccountPreferences(values)
+    }
     update((current) => ({ ...current, preferences: values }))
+    // The existing date rollover effect refreshes records when the local day changes.
+    // Other profile edits do not require another dashboard query.
     setStatus('Preferences saved')
   }
 
@@ -190,10 +202,11 @@ function AccountScreen({ session, signOut }: { session: Session; signOut: () => 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(!supabase)
-  const [demo, setDemo] = useState(() => !supabase || sessionStorage.getItem('align:demo-active') === 'true')
+  const [demo, setDemo] = useState(() => demoEnabled &&
+    (!supabase || sessionStorage.getItem('align:demo-active') === 'true'))
   const [demoWorkspace, setDemoWorkspace] = useState<Workspace | null>(null)
   const [recovery, setRecovery] = useState(false)
-  useTheme('system')
+  useTheme(session || demo ? undefined : 'system')
 
   useEffect(() => {
     if (!supabase) return
@@ -225,9 +238,9 @@ export default function App() {
     sessionStorage.removeItem('align:demo-active')
     setDemo(false)
   }} /> : <Feedback />
-  return <AuthScreen demo={() => {
+  return <AuthScreen demo={demoEnabled ? () => {
     sessionStorage.setItem('align:demo-active', 'true')
     window.location.hash = 'today'
     setDemo(true)
-  }} />
+  } : undefined} />
 }

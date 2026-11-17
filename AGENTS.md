@@ -1,6 +1,6 @@
 # Align project instructions
 
-Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. Scope changes to the stage the user authorized. Stage 1 is awaiting approval. Start Stage 2A after the user authorizes it.
+Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user's revised Stage 2A covers authentication and database. Stage 2B needs explicit authorization.
 
 ## Architecture
 
@@ -9,8 +9,12 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Keep Supabase operations in `src/lib/supabase.ts`. Use PostgreSQL as the source of truth for account data, and route writes through the data layer. Use shared state to reflect saved changes across views.
 - Maintain a separate labeled demo through `src/lib/demo.ts`. Browser demo records and browser-only preferences stay separate from real accounts.
 - Keep migrations in `supabase/migrations`. Make schema changes with additive versioned migrations once an earlier migration has been applied. Enable row-level security on personal data and use owner-scoped foreign keys to enforce account boundaries.
+- Store display name, lifestyle preferences and onboarding status in `profiles`, with timezone and appearance in `user_settings`. Save profile preferences transactionally through owner-scoped RPCs. Validate IANA timezones in the UI and PostgreSQL. Refresh date-scoped dashboard records after a timezone change.
+- Retain compatible RPC signatures when adding arguments for existing web or future native clients. Gate all account workspace sections on a restored session and completed onboarding. Handle password recovery before rendering the workspace.
 - Use the HTTPS project URL and publishable key in clients. Reserve HTTP for loopback development. Keep privileged backend keys and AI provider credentials server-side. Use authenticated access for personal records.
-- Treat rejected or absent backend configuration as demo availability. Keep production sessions and database writes separate from demo data. Commit only empty configuration placeholders in `.env.example` and keep actual environment values in ignored local files.
+- Gate demo entry through `src/lib/features.ts`. It is available in development unless `VITE_ENABLE_DEMO=false`, and disabled in production builds, including stale browser demo flags. An owner-only hosted demo will require authenticated authorization before launch. Keep account sessions and writes separate from demo data. Commit empty credential placeholders in `.env.example` and keep actual environment values in ignored local files.
+- Preserve Supabase's browser-profile session sharing. Test different accounts in separate browser contexts. Skip unchanged preference writes and refresh date-scoped records when the local date changes, avoiding a dashboard read as a prerequisite for reporting a successful profile save.
+- Update preferences in workspace state after the save RPC succeeds. Keep failed edits in the form for retry and preserve the prior saved values on failure. Verify demo restrictions against a production build as well as the development server.
 - Plan for native clients to use the same account IDs and backend contracts. Keep platform-specific session storage, links, notifications, and lifecycle behavior in the platform clients. Add native integrations when Stage 6 is authorized.
 
 ## Design system
