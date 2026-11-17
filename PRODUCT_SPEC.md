@@ -1,0 +1,211 @@
+Build Align — AI-Powered All-in-One Life Management App
+Build a modern, premium, mobile-first life management web application called Align.
+
+Align combines a calendar, task planner, daily routines, recurring checklists, habit tracking, personal goals, focus tools, mental wellness, progress analytics, and an AI personal assistant into one connected platform.
+
+The purpose of the application is to help users organize their lives, build sustainable habits, stay focused, manage stress, and turn personal goals into daily actions.
+
+The target audience for the initial version is college students and young adults, but the application should be flexible enough for anyone.
+Create a polished, professional, minimal interface that feels calm and premium.
+
+Use:
+- Primary indigo color: #6366F1
+- Secondary lavender accent: #818CF8
+- Light background: #F8FAFC
+- Dark background: #0F172A
+- Success color: #10B981
+- Inter typography or an equivalent modern sans-serif
+- Rounded cards with subtle borders and shadows
+- Lucide-style icons
+- Consistent spacing and clear visual hierarchy
+- Responsive layouts for mobile, tablet, and desktop
+- Light and dark mode
+- Accessible labels, contrast, keyboard navigation, and reduced-motion support
+Use a bottom navigation bar on mobile and a persistent sidebar on desktop.
+
+The five primary navigation sections are:
+1. Today
+2. Plan
+3. Goals
+4. Wellness
+5. AI
+Include a global quick-add button, notifications, search, and profile/settings.
+Implement secure user authentication and persistent user accounts.
+
+Create a short onboarding flow that asks about the user's lifestyle, priorities, challenges, preferred schedule, first goal, and first routine.
+
+Allow users to skip questions and update their preferences later.
+
+Create a personalized starter dashboard after onboarding.
+Create a central dashboard displaying:
+- Current date and personalized greeting
+- Daily progress
+- Top three priorities
+- Today's calendar events
+- Upcoming deadlines
+- Daily routine checklists
+- Scheduled habits
+- Focus session shortcut
+- Goal progress summary
+- Mood check-in
+- AI daily suggestion
+All displayed information must come from actual saved user records.
+
+Completing an activity on the dashboard must update the original record and all other relevant screens.
+Create an internal calendar with daily, weekly, and monthly views.
+
+Support creating, editing, deleting, and rescheduling events.
+
+Each event should have a title, start time, end time, date, category, notes, recurrence, reminders, and an optional linked task.
+
+Allow users to schedule tasks into calendar time blocks.
+
+Use timezone-aware dates and times.
+
+Design the architecture to support external calendar synchronization later, but do not implement external integrations in the initial build.
+Create a task management system with:
+- Task creation, editing, deletion, and completion
+- Priorities
+- Due dates
+- Categories
+- Subtasks
+- Estimated duration
+- Recurring tasks
+- Projects
+- Optional linked goals and milestones
+- Inbox, Today, Upcoming, and Completed views
+Completing tasks should update the dashboard and relevant goal progress.
+
+Support project detail pages containing project tasks, progress, deadlines, and notes.
+Create a flexible routine builder.
+
+Users must be able to create custom routines for morning, nighttime, skincare, hair care, fitness, studying, cleaning, and other activities.
+
+Each routine must support:
+- Name and category
+- Description
+- Scheduled days
+- Preferred time
+- Estimated duration
+- Ordered checklist steps
+- Optional instructions for each step
+- Different steps on different days
+- Reminders
+- Completion history
+- Editing and reordering steps
+Recurring routines must use separate occurrence records for each scheduled day.
+
+Completing today's routine must not complete future occurrences.
+
+Include a routine template library and an example weekly hair care routine with different wash-day and refresh-day checklists.
+Create a habit tracking screen with a weekly completion grid.
+
+Support daily, weekly, and custom frequency targets.
+
+Allow yes/no habits, numerical habits, and duration-based habits.
+
+Track consistency, streaks, scheduled rest days, and completion history.
+
+Allow routine steps to link to habits without creating duplicate completion records.
+Create a goal dashboard and individual goal detail screens.
+
+Each goal must support:
+- Goal title and motivation
+- Category
+- Target date
+- Goal type
+- Measurable target
+- Milestones
+- Linked tasks
+- Linked habits and routines
+- Progress history
+- Completion status
+Support milestone-based, numerical, and consistency-based goals.
+
+Do not confuse completing preparation milestones with achieving the final outcome of a goal.
+Create a functional focus timer with custom durations, Pomodoro presets, pause, resume, completion, and focus history.
+
+Allow users to link focus sessions to tasks or goals.
+
+The timer should remain accurate when users switch screens.
+
+Create a wellness dashboard with a daily mood check-in, a guided breathing tool, and a simple overwhelm/reset mode.
+
+Overwhelm mode should help users reduce their visible priorities to a manageable number without deleting tasks.
+
+Do not claim that the web application can block other mobile apps. Design native screen time blocking as a future feature.
+Create an AI assistant interface that can access relevant user-authorized data.
+
+The AI should eventually support:
+- Daily planning
+- Routine generation
+- Goal planning
+- Task breakdown
+- Smart scheduling
+- Weekly progress reviews
+- Personalized suggestions
+- Natural language task capture
+AI-generated tasks, routines, goals, and calendar events must be returned as structured proposals.
+
+Show an editable preview and require user approval before saving changes.
+
+Never expose AI API keys in frontend code.
+
+If an AI provider is not configured, clearly label any demonstration responses as sample data rather than pretending that real AI functionality is available.
+Create a basic progress dashboard showing:
+- Tasks completed
+- Routine completion
+- Habit consistency
+- Goal progress
+- Focus time
+- Weekly trends
+Use actual completion records to calculate metrics.
+
+Avoid a single score that judges the user's entire life.
+Use Supabase PostgreSQL or an equivalent relational backend.
+
+Create tables for profiles, categories, goals, milestones, projects, tasks, task steps, calendar events, routines, routine steps, routine occurrences, routine step logs, habits, habit logs, goal progress logs, focus sessions, mood logs, notes, reminders, AI conversations, AI messages, AI proposals, and user settings.
+
+Use appropriate foreign keys and relationships.
+
+Implement authentication and row-level security so users can access only their own records.
+
+Store routine templates separately from individual daily completion records.
+
+Use unique constraints or idempotency mechanisms to prevent duplicate records.
+Build this application in stages.
+
+Stage 1: Create the app shell, design system, navigation, authentication, onboarding, database foundation, and dashboard layout.
+
+Stage 2: Implement fully functional tasks, calendar, routines, recurring checklists, and habit tracking.
+
+Stage 3: Implement goals, milestones, cross-feature connections, and analytics.
+
+Stage 4: Implement the AI assistant and structured, approval-based AI actions.
+
+Stage 5: Implement focus timer, basic wellness, notifications, and polish.
+
+Do not attempt to implement every stage in a single generation.
+
+Start with Stage 1. Build a clean, extensible foundation, explain what was implemented, and identify what remains before moving to Stage 2.
+
+Use realistic sample data only in an explicitly labeled demo mode. All production user data must persist in the database.
+
+Prioritize working functionality, maintainable architecture, responsive design, privacy, and a simple user experience over unnecessary complexity.
+
+IMPORTANT: Treat this master prompt as the long-term product specification, not a request to build everything immediately.
+
+Before writing code:
+1. Save the complete product specification in a file called PRODUCT_SPEC.md in the project root.
+2. Create a DEVELOPMENT_PLAN.md file that breaks the project into manageable stages.
+3. Create an AGENTS.md file containing the project's architecture, coding conventions, design system, and important implementation rules.
+4. Review the requirements and identify any technical decisions or dependencies.
+Then begin Stage 1 only.
+
+Use React, TypeScript, Tailwind CSS, and a suitable framework. Prepare the architecture for Supabase integration.
+
+Build a polished, responsive app shell with navigation, the Today dashboard, and the foundation for future features.
+
+Do not implement the entire application yet. Run and test the app, fix any errors, and report what you completed before moving to Stage 2.
+
+I am a beginner, so handle the coding yourself and explain any actions I need to take in simple terms. The final goal is a mobile app.

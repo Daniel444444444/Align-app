@@ -1,0 +1,49 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Orbit, X, type LucideIcon } from 'lucide-react'
+
+export function Wordmark() {
+  return <span className="wordmark"><span className="brand-icon"><Orbit size={23} strokeWidth={2.2} /></span>align<span className="wordmark-dot">.</span></span>
+}
+
+export function IconTile({ icon: Icon, tone = 'violet' }: { icon: LucideIcon; tone?: string }) {
+  return <span aria-hidden="true" className={`icon-tile ${tone}`}><Icon size={19} strokeWidth={1.9} /></span>
+}
+
+export function Progress({ value, total, label }: { value: number; total: number; label: string }) {
+  return (
+    <div className="progress-track" role="progressbar" aria-label={label}
+      aria-valuenow={value} aria-valuemin={0} aria-valuemax={total || 1}>
+      <span style={{ width: `${total ? Math.min(100, 100 * value / total) : 0}%` }} />
+    </div>
+  )
+}
+
+export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    dialog?.showModal()
+    dialog?.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+    return () => dialog?.close()
+  }, [])
+  return (
+    <dialog ref={ref} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); close() }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          close()
+        }
+      }}>
+      <div className="dialog-heading">
+        <h2 id={id}>{title}</h2>
+        <button className="icon-button" aria-label="Close dialog" onClick={close}><X size={20} /></button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="empty-state">{children}</p>
+}

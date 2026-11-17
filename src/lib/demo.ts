@@ -1,0 +1,78 @@
+import { dateKey, defaultPreferences, type Workspace } from './model'
+
+const demoKey = 'align:demo:workspace:v1'
+
+function demoWorkspace(now: Date): Workspace {
+  const timezone = defaultPreferences.timezone
+  const today = dateKey(now, timezone)
+  const dayOffset = (days: number) => {
+    const date = new Date(now)
+    date.setDate(date.getDate() + days)
+    return dateKey(date, timezone)
+  }
+  const time = (hour: number, minute = 0) => {
+    const date = new Date(now)
+    date.setHours(hour, minute, 0, 0)
+    return date.toISOString()
+  }
+  return {
+    activityDate: today,
+    preferences: {
+      ...defaultPreferences, name: 'Alex', lifestyle: 'Student', priority: 'Study and focus',
+      challenge: 'Staying consistent', schedule: 'Mornings',
+    },
+    tasks: [
+      { id: 'demo-task-1', title: 'Review psychology lecture notes', category: 'School', priority: 'High', due_date: today, completed_at: null },
+      { id: 'demo-task-2', title: 'Outline research paper', category: 'School', priority: 'Medium', due_date: today, completed_at: null },
+      { id: 'demo-task-3', title: 'Pick up groceries', category: 'Personal', priority: 'Low', due_date: today, completed_at: null },
+      { id: 'demo-task-4', title: 'Send study group availability', category: 'School', priority: 'Low', due_date: today, completed_at: time(8) },
+      { id: 'demo-task-5', title: 'Clear email inbox', category: 'Personal', priority: 'Low', due_date: today, completed_at: time(8, 20) },
+      { id: 'demo-task-6', title: 'Submit statistics problem set', category: 'School', priority: 'High', due_date: dayOffset(2), completed_at: null },
+      { id: 'demo-task-7', title: 'Book a haircut', category: 'Personal', priority: 'Low', due_date: dayOffset(4), completed_at: null },
+    ],
+    events: [
+      { id: 'demo-event-1', title: 'Psychology lecture', category: 'Class', starts_at: time(9), ends_at: time(10, 15) },
+      { id: 'demo-event-2', title: 'Library study block', category: 'Deep work', starts_at: time(11, 30), ends_at: time(12, 30) },
+      { id: 'demo-event-3', title: 'Afternoon walk', category: 'Personal', starts_at: time(16), ends_at: time(16, 30) },
+    ],
+    routines: [
+      { id: 'demo-routine-1', title: 'Morning reset', occurrence_date: today, doneSteps: 4, totalSteps: 4, completed_at: time(8) },
+      { id: 'demo-routine-2', title: 'Evening wind-down', occurrence_date: today, doneSteps: 0, totalSteps: 3, completed_at: null },
+    ],
+    habits: [
+      { id: 'demo-habit-1', title: 'Drink 2 L of water', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 2, value: 2 },
+      { id: 'demo-habit-2', title: 'Read 10 pages', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 10, value: 0 },
+      { id: 'demo-habit-3', title: 'Get outside', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 1, value: 1 },
+    ],
+    goals: [
+      { id: 'demo-goal-1', title: 'Read 10 books this semester', target_date: dayOffset(56), target_value: 10, current_value: 6, completed_at: null },
+    ],
+    mood: null,
+    focusMinutes: 25,
+    reminders: [],
+  }
+}
+
+export function saveDemo(workspace: Workspace) {
+  localStorage.setItem(demoKey, JSON.stringify(workspace))
+  return workspace
+}
+
+export function loadDemo(now: Date) {
+  const saved = localStorage.getItem(demoKey)
+  if (saved) {
+    try {
+      const workspace = JSON.parse(saved) as Workspace
+      const today = dateKey(now, workspace.preferences.timezone)
+      if (workspace.activityDate === today) return workspace
+      return saveDemo({
+        ...workspace, activityDate: today,
+        focusMinutes: 0, mood: null,
+        habits: workspace.habits.map((habit) => ({ ...habit, value: 0 })),
+      })
+    } catch {
+      localStorage.removeItem(demoKey)
+    }
+  }
+  return saveDemo(demoWorkspace(now))
+}
