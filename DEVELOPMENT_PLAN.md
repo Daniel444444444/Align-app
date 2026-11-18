@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2B passed the November 18, 2026 local review and is ready for user approval, with live verification items below. Calendar scheduling is assigned to Stage 2C. Stage 2C requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2C is implemented and reviewed on November 18, 2026, with hosted setup and manual checks below. It awaits user approval. Stage 2D requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -85,8 +85,33 @@
 
 ### 2C · Calendar and time blocking
 
-- Implement day, week, and month views with event creation, editing, deletion, and rescheduling. Include categories, notes, recurrence, reminder records, and optional linked tasks.
-- Schedule tasks into time blocks and test all-day boundaries, timezone changes, daylight saving transitions, and recurring event edits. Keep calendar provider sync outside this release.
+#### Completed
+
+- Added Tasks/Calendar navigation within Plan, Day/Week/Month views, a mobile-first seven-day agenda, previous/next/Today controls, date jumping, category filters, and stable category colors.
+- Added event creation, editing, confirmed deletion, locations, notes, all-day ranges, event timezones, daily/weekly/monthly repeats, optional repeat end dates, and saved reminder timing.
+- Added task selection and free-slot finding. Blocks reference existing task IDs. Moving a block updates its calendar times while preserving the task deadline. Task lists derive scheduled labels from calendar records, and completed tasks update linked calendar displays.
+- Added desktop drag-and-drop into days/hours with an editable confirmation, plus date/time controls usable on touch screens. Today expands the same saved events and recurring definitions as Calendar.
+- Added versioned, owner-scoped calendar RPCs and a migration with recurrence exceptions and provider identity fields. Single-occurrence changes/cancellations are independent. Whole-series edits explicitly reset exceptions.
+- Used Temporal and PostgreSQL timezone calculations. Timed repeats retain local wall-clock time, select the later offset during repeated hours, and shift future skipped times forward. Manual inputs in skipped hours show a validation error. All-day dates float with the calendar display timezone for rendering and overlap checks.
+- Added client warnings, overlapping-event lanes, explicit overlap approval, and transactional conflict enforcement serialized per owner. Existing event records receive compatible defaults, and existing task, profile and navigation workflows remain available.
+
+#### Verification
+
+- The calendar/domain and PostgreSQL suites cover timezone conversion, DST gaps/folds, monthly clamping, all-day boundaries across zones, recurrence exceptions, moved occurrences, overlapping saves and rollback, task links, unchanged deadlines, stale edits, and account isolation. The existing task suite remains part of `npm.cmd test`.
+- Browser checks use real local PostgreSQL migrations and RPCs through an HTTP adapter, with simulated sign-in. They cover all calendar views and navigation, event CRUD, overlap approval, task selection, desktop drag/drop, task completion display, timezone/reminder persistence, recurrence edits/deletions, Today events and responsive agenda widths.
+- Passed 21 automated tests, strict TypeScript, the production build, and Oxlint with zero diagnostics across 19 files. Browser checks also passed free-slot finding, category filtering, event search, preserved task deadlines, mobile widths 320–1440, and legacy demo upgrades with dark-mode mobile recurrence persistence.
+- November 18 review fixed invalid grid positions for timestamps with seconds, preserved an existing first occurrence in the earlier repeated DST hour, and made native time inputs accept microsecond timestamps without losing stored precision on unchanged fields. Regression checks cover the grid and first-occurrence behavior in TypeScript/PostgreSQL; the SQL-backed Edge review also verified notes-only saves for both edge cases, temporary save failure/retry, recurrence, task completion, settings, sign-out and responsive layouts. All 21 automated tests pass after the additive precision migration.
+
+#### Setup and known limits
+
+- Apply only missing migrations in filename order: `202611180001_calendar.sql`, then `202611180002_calendar_precision.sql`. If the base calendar migration already succeeded, apply only the precision follow-up. It replaces recurrence expansion without deleting records. Restart Align and follow the README calendar checklist.
+- Reminder offsets persist on events. Notification delivery remains in Stage 5C.
+- Overlap confirmation applies to the edited occurrence or the first occurrence of a series. Other conflicts in recurring series are marked when their dates are viewed. An indefinite series is expanded only for the requested date window.
+- Whole-series edits reset saved occurrence exceptions, as stated in the editor. Event, task and reminder settings persist; calendar view choice returns to its responsive default after a full refresh.
+- Google, Apple and Outlook synchronization remains future work. Source and external ID fields prepare the record contract for those adapters.
+- Repeating task blocks reference the same linked task for every event occurrence. Calendar recurrence does not generate task records.
+- The build reports an advisory initial-chunk size warning at approximately 665 kB after adding timezone handling. Dependency installation reported zero audit vulnerabilities.
+- Hosted Supabase migration and real-account calendar writes need manual verification. Local browser authentication is simulated; email delivery remains outside those checks.
 
 ### 2D · Routines and recurring checklists
 

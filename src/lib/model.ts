@@ -58,6 +58,22 @@ export interface CalendarEvent {
   category: string
   starts_at: string
   ends_at: string
+  timezone: string
+  location: string
+  notes: string
+  all_day: boolean
+  start_date: string | null
+  end_date: string | null
+  recurrence_rule: 'daily' | 'weekly' | 'monthly' | null
+  recurrence_until: string | null
+  reminder_minutes: number[]
+  task_id: string | null
+  series_id: string | null
+  occurrence_date: string | null
+  cancelled: boolean
+  version: number
+  source: string
+  external_id: string | null
 }
 
 export interface RoutineOccurrence {
@@ -136,10 +152,7 @@ export function todayRecords(workspace: Workspace, now: Date) {
   const tasks = workspace.tasks.filter((task) => task.due_date === today && !task.archived_at)
   const habits = workspace.habits.filter((habit) => habit.scheduled_days.includes(day))
   const routines = workspace.routines.filter((routine) => routine.occurrence_date === today)
-  const events = workspace.events.filter((event) =>
-    dateKey(new Date(event.starts_at), timezone) <= today &&
-    dateKey(new Date(new Date(event.ends_at).getTime() - 1), timezone) >= today)
-  return { today, tasks, habits, routines, events }
+  return { today, tasks, habits, routines }
 }
 
 export function goalPercent(goal: Goal) {

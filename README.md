@@ -1,8 +1,8 @@
 # Align
 
-Align includes the responsive app foundation, Supabase accounts, onboarding, and the Stage 2B task manager with projects, subtasks, archive/restore, filters, and recurring tasks.
+Align includes Supabase accounts, onboarding, task/project management, and the Stage 2C calendar with recurring events and task time blocks.
 
-If signing in already works, continue with [Stage 2B](#enable-stage-2b-in-your-existing-supabase-project). Each migration runs once. You can skip setup and account tests you have already completed successfully.
+If signing in already works, continue with [Stage 2C](#enable-stage-2c-in-your-existing-supabase-project). Each migration runs once. You can skip setup and account tests you have already completed successfully.
 
 ## Run it on your computer
 
@@ -21,12 +21,43 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611170002_task_manager.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611180002_calendar_precision.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
 
 Run `npm.cmd run build` to check TypeScript and create a production bundle in `dist`. Run `npm.cmd test` for the isolated PostgreSQL regression tests. These commands check the code on this computer.
+
+## Enable Stage 2C in your existing Supabase project
+
+Apply only the calendar migrations you have not already run. If `202611180001_calendar.sql` already succeeded, skip it and run only the precision follow-up below. Otherwise, run the base calendar migration first:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611180001_calendar.sql"
+```
+
+In Notepad, press **Ctrl+A**, then **Ctrl+C**. In your Supabase project, open **SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once.
+
+Then apply this follow-up using the same copy, paste and Run steps in a new query:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611180002_calendar_precision.sql"
+```
+
+The follow-up preserves existing calendar records and corrects expansion of an existing recurring event that starts in the earlier repeated daylight-saving hour. If both calendar migrations already succeeded, no SQL setup is needed. Restart Align and open **Plan → Calendar**.
+
+## Manually verify Stage 2C
+
+1. Switch between Day, Week, Month and Agenda. Try previous/next, Today and Jump to date.
+2. Create an event with a category, location, notes and a reminder. Edit it and refresh to verify persistence. Try an all-day event.
+3. Create an overlapping event. Verify the warning and choose whether to allow the overlap.
+4. Create a task, then select it under **Linked task** in a new event. Move the block using the editor or drag it to a different desktop slot and confirm the change. Verify the task's deadline stays the same.
+5. Complete the task under Tasks or Today. Its calendar block should show the completion.
+6. Create a recurring event. Edit one occurrence, cancel another and verify neighboring dates. Whole-series edits reset occurrence exceptions, as stated in the editor.
+7. Create an event in another timezone and verify its displayed time. Try the calendar on your phone or in a narrow browser window; Agenda is the default mobile view.
+8. Delete a test event, then verify your other events and tasks remain after signing out and back in.
+
+Reminder timing is saved with events. Delivery will arrive with the notifications stage. Timed repeats keep their local time; skipped DST times move forward and future repeated hours use the later offset. Existing first-occurrence timestamps and unchanged time fields retain their saved precision and offset. All-day dates stay on the same calendar dates across display timezone changes.
 
 ## Enable Stage 2B in your existing Supabase project
 
@@ -62,4 +93,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 2C adds calendar scheduling after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.
+Stage 2D adds routine and recurring checklist management after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.

@@ -1,5 +1,6 @@
 import { dateKey, defaultPreferences, type Workspace } from './model'
 import { normalizeTask } from './tasks'
+import { normalizeEvent } from './calendar'
 
 const demoKey = 'align:demo:workspace:v1'
 
@@ -37,7 +38,7 @@ function demoWorkspace(now: Date): Workspace {
       { id: 'demo-event-1', title: 'Psychology lecture', category: 'Class', starts_at: time(9), ends_at: time(10, 15) },
       { id: 'demo-event-2', title: 'Library study block', category: 'Deep work', starts_at: time(11, 30), ends_at: time(12, 30) },
       { id: 'demo-event-3', title: 'Afternoon walk', category: 'Personal', starts_at: time(16), ends_at: time(16, 30) },
-    ],
+    ].map((event) => normalizeEvent(event, timezone)),
     routines: [
       { id: 'demo-routine-1', title: 'Morning reset', occurrence_date: today, doneSteps: 4, totalSteps: 4, completed_at: time(8) },
       { id: 'demo-routine-2', title: 'Evening wind-down', occurrence_date: today, doneSteps: 0, totalSteps: 3, completed_at: null },
@@ -67,6 +68,7 @@ export function loadDemo(now: Date) {
     try {
       const workspace = JSON.parse(saved) as Workspace
       workspace.tasks = workspace.tasks.map(normalizeTask)
+      workspace.events = workspace.events.map((event) => normalizeEvent(event, workspace.preferences.timezone))
       workspace.projects ??= []
       workspace.categories ??= [...new Set(workspace.tasks.map((task) => task.category).filter(Boolean))]
       const today = dateKey(now, workspace.preferences.timezone)

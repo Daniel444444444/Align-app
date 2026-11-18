@@ -7,8 +7,9 @@ import { loadDemo, saveDemo } from './lib/demo'
 import { demoEnabled } from './lib/features'
 import { dateKey, type Onboarding, type Preferences, type Priority, type Project, type Task, type Workspace } from './lib/model'
 import { nextOccurrence, normalizeTask, type TaskMutation, type TaskActions } from './lib/tasks'
+import { type CalendarMutation } from './lib/calendar'
 import {
-  errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, persistProject,
+  errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject,
   saveAccountPreferences, supabase,
 } from './lib/supabase'
 
@@ -103,6 +104,7 @@ function WorkspaceScreen({ initial, session, account }: {
       if (userId) {
         const tasks = await mutateTask(mutation)
         update((current) => ({ ...current, tasks,
+          events: current.events.map((event) => mutation.action === 'delete' && event.task_id === mutation.task.id ? { ...event, task_id: null } : event),
           categories: [...new Set([...current.categories, ...tasks.map((task: Task) => task.category).filter(Boolean)])] }))
       } else {
         const { task, action } = mutation
@@ -129,12 +131,44 @@ function WorkspaceScreen({ initial, session, account }: {
           if (next && !tasks.some((item) => item.recurrence_id === next.recurrence_id && item.due_date === next.due_date)) tasks.push(next)
         }
         update((current) => ({ ...current, tasks,
+          events: current.events.map((event) => action === 'delete' && event.task_id === task.id ? { ...event, task_id: null } : event),
           categories: [...new Set([...current.categories, task.category].filter(Boolean))] }))
       }
       setStatus('Task ' + ({ save: 'saved', delete: 'deleted', archive: 'updated', complete: 'updated', step: 'updated' }[mutation.action]))
     } finally {
       mutationLock.current = false
       setPendingTask(null)
+    }
+  }
+
+  async function changeCalendar(mutation: CalendarMutation) {
+    if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+    mutationLock.current = true
+    try {
+      if (userId) {
+        const events = await mutateCalendar(mutation)
+        update((current) => ({ ...current, events,
+          categories: [...new Set([...current.categories, ...events.map((event: import('./lib/model').CalendarEvent) => event.category).filter(Boolean)])] }))
+      } else {
+        const { event, originalDate, scope, action } = mutation
+        const base = workspace.events.find((item) => item.id === event.id)
+        let events = workspace.events
+        if (scope === 'occurrence' && base?.recurrence_rule && originalDate) {
+          const existing = events.find((item) => item.series_id === base.id && item.occurrence_date === originalDate)
+          events = events.filter((item) => item.id !== existing?.id).map((item) => item.id === base.id ? { ...item, version: item.version + 1 } : item)
+          events.push({ ...event, id: existing?.id ?? crypto.randomUUID(), series_id: base.id,
+            occurrence_date: originalDate, recurrence_rule: null, recurrence_until: null,
+            cancelled: action === 'delete', version: (existing?.version ?? 0) + 1 })
+        } else {
+          events = events.filter((item) => item.id !== event.id && item.series_id !== event.id)
+          if (action === 'save') events.push({ ...event, version: event.version + 1 })
+        }
+        update((current) => ({ ...current, events,
+          categories: [...new Set([...current.categories, event.category].filter(Boolean))] }))
+      }
+      setStatus(mutation.action === 'delete' ? 'Calendar event deleted' : 'Calendar event saved')
+    } finally {
+      mutationLock.current = false
     }
   }
 
@@ -204,6 +238,7 @@ function WorkspaceScreen({ initial, session, account }: {
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
     taskActions={taskActions}
+    changeCalendar={changeCalendar}
     pendingTask={pendingTask} failure={failure} status={status} toggle={(task) => void toggle(task)} add={add}
     updatePreferences={savePreferences} account={() => {
       void account().catch((error: unknown) => setFailure(errorMessage(error)))

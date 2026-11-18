@@ -7,6 +7,7 @@ import {
   type CalendarEvent, type Task, type Workspace,
 } from '../lib/model'
 import { Empty, IconTile, Progress } from './ui'
+import { addDays, eventColor, expandEvents } from '../lib/calendar'
 
 export type Section = 'Today' | 'Plan' | 'Goals' | 'Wellness' | 'AI'
 
@@ -42,16 +43,16 @@ export function TaskList({ tasks, toggle, pendingTask }: {
   )
 }
 
-export function EventList({ events, timezone }: { events: CalendarEvent[]; timezone: string }) {
+export function EventList({ events, timezone, tasks = [] }: { events: CalendarEvent[]; timezone: string; tasks?: Task[] }) {
   return (
     <ul className="record-list">
-      {events.map((event, index) => <li className="event-row" key={event.id}>
+      {events.map((event) => <li className="event-row" key={event.id + event.starts_at}>
         <div className="event-time">
-          <time dateTime={event.starts_at}>{eventTime(event.starts_at, timezone)}</time>
-          <time dateTime={event.ends_at}>{eventTime(event.ends_at, timezone)}</time>
+          <time dateTime={event.starts_at}>{event.all_day ? 'All day' : eventTime(event.starts_at, timezone)}</time>
+          {!event.all_day && <time dateTime={event.ends_at}>{eventTime(event.ends_at, timezone)}</time>}
         </div>
-        <span aria-hidden="true" className={`event-line event-${index % 3}`} />
-        <div className="record-copy"><span>{event.title}</span>{event.category && <small>{event.category}</small>}</div>
+        <span aria-hidden="true" className={`event-line calendar-color-${eventColor(event.category)}`} />
+        <div className="record-copy"><span className={tasks.some((task) => task.id === event.task_id && task.completed_at) ? 'completed-title' : ''}>{event.title}</span>{event.category && <small>{event.category}</small>}</div>
       </li>)}
     </ul>
   )
@@ -70,7 +71,8 @@ function Metric({ label, value, total, tone, icon }: {
 }
 
 export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask }: DashboardProps) {
-  const { today, tasks, habits, routines, events } = todayRecords(workspace, now)
+  const { today, tasks, habits, routines } = todayRecords(workspace, now)
+  const events = expandEvents(workspace.events, today, addDays(today, 1), workspace.preferences.timezone)
   const { name, timezone } = workspace.preferences
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: timezone }).format(now))
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
@@ -145,7 +147,7 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask 
             <IconTile icon={CalendarDays} tone="blue" />
             <h2>Today’s schedule</h2>
           </div>
-          {events.length ? <EventList events={events} timezone={timezone} /> : <Empty>No events on your schedule today.</Empty>}
+          {events.length ? <EventList events={events} timezone={timezone} tasks={workspace.tasks} /> : <Empty>No events on your schedule today.</Empty>}
         </section>
 
         <section className="card panel">

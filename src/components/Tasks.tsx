@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Archive, ArrowLeft, Check, Folder, FolderPlus, Pencil, Plus, Repeat2, Search, Trash2, X } from 'lucide-react'
-import { dateKey, displayDate, type Project, type Task, type Workspace } from '../lib/model'
+import { dateKey, displayDate, eventTime, type Project, type Task, type Workspace } from '../lib/model'
+import { addDays, expandEvents } from '../lib/calendar'
 import { matchesView, normalizeTask, planViews, sortedTasks, type PlanView, type TaskActions } from '../lib/tasks'
 import { errorMessage } from '../lib/supabase'
 import { Empty, IconTile, Modal, Progress } from './ui'
@@ -108,6 +109,14 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const today = dateKey(now, workspace.preferences.timezone)
+  const scheduleEnd = addDays(today, 32)
+  const distantDates = [...new Set(workspace.events.filter((event) => !event.cancelled)
+    .map((event) => event.all_day ? event.start_date! : dateKey(new Date(event.starts_at), workspace.preferences.timezone))
+    .filter((date) => date >= scheduleEnd))]
+  const scheduled = [...new Map([
+    ...expandEvents(workspace.events, today, scheduleEnd, workspace.preferences.timezone),
+    ...distantDates.flatMap((date) => expandEvents(workspace.events, date, addDays(date, 1), workspace.preferences.timezone)),
+  ].map((event) => [event.key, event])).values()]
   const project = workspace.projects.find((item) => item.id === projectId)
   const projectTasks = workspace.tasks.filter((task) => !projectId || task.project_id === projectId)
   const activeProjectTasks = projectTasks.filter((task) => !task.archived_at)
@@ -178,6 +187,9 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
               {task.estimated_minutes && <span>{task.estimated_minutes} min</span>}
               {!projectId && task.project_id && <span>{workspace.projects.find((item) => item.id === task.project_id)?.title}</span>}
               {task.recurrence_rule && <span><Repeat2 size={12} />{task.recurrence_rule}</span>}
+              {scheduled.filter((event) => event.task_id === task.id).slice(0, 2).map((event) =>
+                <a className="task-scheduled" key={event.key} href={`#plan/calendar?date=${event.all_day ? event.start_date : dateKey(new Date(event.starts_at), workspace.preferences.timezone)}`}>Scheduled · {event.all_day ? event.start_date
+                  : `${displayDate(dateKey(new Date(event.starts_at), workspace.preferences.timezone))} ${eventTime(event.starts_at, workspace.preferences.timezone)}`}</a>)}
               <div className="task-row-actions">
                 <button className="icon-button" aria-label={`Edit ${task.title}`} onClick={() => setEditor(task)}><Pencil size={15} /></button>
                 <button className="icon-button" aria-label={`${task.archived_at ? 'Restore' : 'Archive'} ${task.title}`} disabled={busy || pendingTask !== null}

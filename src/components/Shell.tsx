@@ -9,8 +9,15 @@ import { PreferencesForm, QuickAddForm } from './Forms'
 import { Sections, taskView, type PlanView } from './Sections'
 import { normalizeTask, type TaskActions } from '../lib/tasks'
 import { Empty, IconTile, Modal, Wordmark } from './ui'
+import { addDays, type CalendarMutation } from '../lib/calendar'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
+const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
+
+function calendarHashDate() {
+  const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
+  try { return date ? addDays(date, 0) : undefined } catch { return undefined }
+}
 
 const navigation = [
   { label: 'Today', icon: LayoutGrid },
@@ -21,10 +28,12 @@ const navigation = [
 ] as const
 
 function currentSection(): Section {
+  if (window.location.hash.startsWith('#plan/')) return 'Plan'
   return navigation.find(({ label }) => `#${label.toLowerCase()}` === window.location.hash)?.label ?? 'Today'
 }
 
 interface ShellProps {
+  changeCalendar: (mutation: CalendarMutation) => Promise<void>
   taskActions: TaskActions
   workspace: Workspace
   now: Date
@@ -41,23 +50,25 @@ interface ShellProps {
 }
 
 function SearchPanel({ workspace, now, openResult }: {
-  workspace: Workspace; now: Date; openResult: (section: Section, view?: PlanView) => void
+  workspace: Workspace; now: Date; openResult: (section: Section, view?: PlanView, calendarDate?: string) => void
 }) {
   const [query, setQuery] = useState('')
-  const { events, today } = todayRecords(workspace, now)
+  const { today } = todayRecords(workspace, now)
   const records = [
     ...workspace.tasks.map((task) => ({ ...task, kind: 'Task', section: 'Plan' as const, view: taskView(task, today) })),
-    ...events.map((event) => ({ ...event, kind: 'Event', section: 'Today' as const })),
+    ...workspace.events.filter((event) => !event.cancelled).map((event) => ({ ...event, kind: 'Event', section: 'Plan' as const,
+      calendarDate: event.all_day ? event.start_date! : dateKey(new Date(event.starts_at), workspace.preferences.timezone) })),
     ...workspace.goals.map((goal) => ({ ...goal, kind: 'Goal', section: 'Goals' as const })),
   ]
   const term = query.trim().toLowerCase()
   const matches = term ? records.filter((item) => item.title.toLowerCase().includes(term)).slice(0, 12) : []
   return <div className="form-stack">
     <label className="search-field"><Search size={19} /><input data-initial-focus type="search" value={query}
-      aria-label="Search tasks, today's events and goals" placeholder="Search tasks, today’s events and goals"
+      aria-label="Search tasks, events and goals" placeholder="Search tasks, events and goals"
       onChange={(event) => setQuery(event.target.value)} /></label>
     {term && (matches.length ? <ul className="search-results">
-      {matches.map((item) => <li key={item.id}><button onClick={() => openResult(item.section, 'view' in item ? item.view : undefined)}>
+      {matches.map((item) => <li key={item.id}><button onClick={() => openResult(item.section, 'view' in item ? item.view : undefined,
+        'calendarDate' in item ? item.calendarDate : undefined)}>
         <span>{item.title}</span><small>{item.kind}</small><ChevronRight size={16} />
       </button></li>)}
     </ul> : <Empty>No matching records.</Empty>)}
@@ -69,6 +80,9 @@ export function Shell(props: ShellProps) {
   const [section, setSection] = useState(currentSection)
   const [planView, setPlanView] = useState<PlanView>('Today')
   const [planReset, setPlanReset] = useState(0)
+  const [planTab, setPlanTab] = useState<'tasks' | 'calendar'>(() => window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
+  const [calendarFocus, setCalendarFocus] = useState(() => calendarHashDate() ?? dateKey(now, workspace.preferences.timezone))
+  const [calendarReset, setCalendarReset] = useState(0)
   const [modal, setModal] = useState<'search' | 'add' | 'notifications' | 'settings' | null>(null)
   const timezone = workspace.preferences.timezone
   const name = workspace.preferences.name || (demo ? 'Demo workspace' : 'My account')
@@ -77,6 +91,9 @@ export function Shell(props: ShellProps) {
   useEffect(() => {
     function change() {
       setSection(currentSection())
+      setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
+      const calendarDate = calendarHashDate()
+      if (calendarDate) { setCalendarFocus(calendarDate); setCalendarReset((current) => current + 1) }
       window.scrollTo(0, 0)
     }
     function shortcut(event: KeyboardEvent) {
@@ -100,6 +117,7 @@ export function Shell(props: ShellProps) {
   function navigate(next: Section, view?: PlanView) {
     if (view) setPlanView(view)
     if (next === 'Plan' && view) setPlanReset((current) => current + 1)
+    if (next === 'Plan') setPlanTab('tasks')
     window.location.hash = next.toLowerCase()
     if (next === section) window.scrollTo(0, 0)
   }
@@ -157,10 +175,15 @@ export function Shell(props: ShellProps) {
       <main className="main-content" id="main-content">
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
+        {section === 'Plan' && <div className="plan-switch" role="group" aria-label="Plan section">
+          <button aria-pressed={planTab === 'tasks'} className={planTab === 'tasks' ? 'active' : ''} onClick={() => { setPlanTab('tasks'); window.location.hash = 'plan/tasks' }}>Tasks</button>
+          <button aria-pressed={planTab === 'calendar'} className={planTab === 'calendar' ? 'active' : ''} onClick={() => { setPlanTab('calendar'); window.location.hash = 'plan/calendar' }}>Calendar</button>
+        </div>}
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} />
-          : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading tasks…</p>}>
-            <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
-              selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />
+          : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
+            {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} onDateChange={setCalendarFocus} save={props.changeCalendar} />
+              : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
+                selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />}
           </Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>
@@ -168,7 +191,13 @@ export function Shell(props: ShellProps) {
     {menu(true)}
 
     {modal === 'search' && <Modal title="Search workspace" close={close}>
-      <SearchPanel workspace={workspace} now={now} openResult={(next, view) => { navigate(next, view); close() }} />
+      <SearchPanel workspace={workspace} now={now} openResult={(next, view, calendarDate) => {
+        if (calendarDate) {
+          setCalendarFocus(calendarDate); setCalendarReset((current) => current + 1); setPlanTab('calendar')
+          window.location.hash = 'plan/calendar'
+        } else navigate(next, view)
+        close()
+      }} />
     </Modal>}
     {modal === 'add' && <Modal title="Quick add task" close={close}>
       <QuickAddForm date={dateKey(now, timezone)} save={async (title, priority, date) => {

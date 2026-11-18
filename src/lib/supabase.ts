@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Project, type Task, type Workspace } from './model'
 import { normalizeTask, type TaskMutation } from './tasks'
+import { normalizeEvent, type CalendarMutation } from './calendar'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -31,7 +32,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migration. Apply 202611170002_task_manager.sql, then refresh.'
+    return 'The database needs the latest Align migration. Apply 202611180001_calendar.sql after the earlier migrations, then refresh.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -76,7 +77,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
   const [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories] = await Promise.all([
     client.rpc('task_records'),
-    client.from('calendar_events').select('id,title,category,starts_at,ends_at').eq('user_id', userId).gt('ends_at', earliest).lt('starts_at', latest).order('starts_at'),
+    client.rpc('calendar_records'),
     client.from('routine_occurrences').select('id,occurrence_date,completed_at,routines(title,routine_steps(id,scheduled_days)),routine_step_logs(step_id)').eq('user_id', userId).eq('occurrence_date', today),
     client.from('habits').select('id,title,scheduled_days,target').eq('user_id', userId).order('title'),
     client.from('habit_logs').select('habit_id,value').eq('user_id', userId).eq('log_date', today),
@@ -97,7 +98,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     tasks: (tasks.data ?? []).map(normalizeTask),
     projects: projects.data ?? [],
     categories: (categories.data ?? []).map((category) => category.title),
-    events: events.data ?? [],
+    events: (events.data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event, preferences.timezone)),
     routines: (routines.data ?? []).flatMap((occurrence) => {
       const routine = Array.isArray(occurrence.routines) ? occurrence.routines[0] : occurrence.routines
       if (!routine) return []
@@ -151,4 +152,13 @@ export async function persistProject(project: Project): Promise<Project> {
   const { error, data } = await backend().rpc('save_project', { p_project: project })
   if (error) throw error
   return data as Project
+}
+
+export async function mutateCalendar(mutation: CalendarMutation) {
+  const { data, error } = await backend().rpc('mutate_calendar', {
+    p_action: mutation.action, p_event: mutation.event, p_scope: mutation.scope,
+    p_original_date: mutation.originalDate, p_allow_conflicts: mutation.allowConflicts,
+  })
+  if (error) throw error
+  return (data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event))
 }
