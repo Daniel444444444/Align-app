@@ -1,4 +1,5 @@
 import { dateKey, defaultPreferences, type Workspace } from './model'
+import { normalizeTask } from './tasks'
 
 const demoKey = 'align:demo:workspace:v1'
 
@@ -21,6 +22,8 @@ function demoWorkspace(now: Date): Workspace {
       ...defaultPreferences, name: 'Alex', lifestyle: 'Student', priority: 'Study and focus',
       challenge: 'Staying consistent', schedule: 'Mornings',
     },
+    projects: [],
+    categories: ['School', 'Personal'],
     tasks: [
       { id: 'demo-task-1', title: 'Review psychology lecture notes', category: 'School', priority: 'High', due_date: today, completed_at: null },
       { id: 'demo-task-2', title: 'Outline research paper', category: 'School', priority: 'Medium', due_date: today, completed_at: null },
@@ -29,7 +32,7 @@ function demoWorkspace(now: Date): Workspace {
       { id: 'demo-task-5', title: 'Clear email inbox', category: 'Personal', priority: 'Low', due_date: today, completed_at: time(8, 20) },
       { id: 'demo-task-6', title: 'Submit statistics problem set', category: 'School', priority: 'High', due_date: dayOffset(2), completed_at: null },
       { id: 'demo-task-7', title: 'Book a haircut', category: 'Personal', priority: 'Low', due_date: dayOffset(4), completed_at: null },
-    ],
+    ].map((task) => normalizeTask({ ...task, priority: task.priority as 'High' | 'Medium' | 'Low' })),
     events: [
       { id: 'demo-event-1', title: 'Psychology lecture', category: 'Class', starts_at: time(9), ends_at: time(10, 15) },
       { id: 'demo-event-2', title: 'Library study block', category: 'Deep work', starts_at: time(11, 30), ends_at: time(12, 30) },
@@ -63,6 +66,9 @@ export function loadDemo(now: Date) {
   if (saved) {
     try {
       const workspace = JSON.parse(saved) as Workspace
+      workspace.tasks = workspace.tasks.map(normalizeTask)
+      workspace.projects ??= []
+      workspace.categories ??= [...new Set(workspace.tasks.map((task) => task.category).filter(Boolean))]
       const today = dateKey(now, workspace.preferences.timezone)
       if (workspace.activityDate === today) return workspace
       return saveDemo({

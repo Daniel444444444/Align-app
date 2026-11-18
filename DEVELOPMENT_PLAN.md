@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. The user's Stage 2A prompt sets authentication and database work as the current stage. Stage 2A passed the local review on November 17, 2026 and is ready for user approval, with live verification items below. Stage 2B requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2B passed the November 18, 2026 local review and is ready for user approval, with live verification items below. Calendar scheduling is assigned to Stage 2C. Stage 2C requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -54,21 +54,47 @@
 - No new functional failure was found during this review. The previously reported intermittent save error is currently absent and its original cause remains unknown.
 - A hosted owner-only demo still needs authenticated authorization before launch. Development demo access is local, and the production demo entry is disabled.
 
-### 2B · Tasks, projects, calendar and time blocking
+### 2B · Task manager
 
-- Add task creation, editing, deletion, completion, priorities, categories, due dates, subtasks, estimated durations, and recurring instances. Support Inbox, Today, Upcoming, and Completed views.
-- Add project detail pages for tasks, deadlines, notes, and progress. Verify that task changes update Today and Plan from the same saved records.
+#### Completed
+
+- Added the Tasks screen under Plan with create, edit, delete confirmation, completion/reopening, archive/restore, description, date, priority, category, and estimated minutes.
+- Added ordered subtasks with individual completion and project creation/editing, notes, deadlines, assignment, detail views, and progress calculated from non-archived tasks.
+- Added Inbox, Today, Upcoming, All Tasks, Completed, and Archived views, project selection, text search, category/priority filters, and date/priority/title/newest sorting. Today includes open overdue tasks in the manager, while the Today dashboard retains its exact-date activity summary.
+- Kept global quick add and dashboard completion connected to the same saved task state. Retained goal/milestone foreign keys and calendar event links to specific task occurrences.
+- Implemented daily, weekly, and monthly repeats with individual task rows and completion timestamps. Completing an occurrence creates one next occurrence and fresh subtasks atomically. Monthly repeats preserve the original day where possible, including leap years. Repeated completion requests and reopening/recompleting preserve one next occurrence.
+- Added owner-scoped task/project RPCs, version checks for stale edits, transactional task/subtask saves, and a recurrence/date uniqueness constraint. Existing account records and browser demo records receive compatible defaults.
+- Added reusable local PostgreSQL regression tests through `npm.cmd test`. SQL-backed browser checks use simulated authentication and an HTTP adapter to the local PostgreSQL engine.
+
+#### Validation
+
+- Ten automated tests passed for legacy records, task/project saves and edits, subtasks, archive/restore, stale changes, transaction rollback, daily/weekly/monthly recurrence, duplicate prevention, account isolation, goal/milestone link preservation, and deletion/calendar unlinking.
+- Browser checks passed for creation/editing/deletion, subtask completion, recurring dashboard completion, project assignment/progress/notes, filtering/search/sorting, archive/restore, quick add, refresh persistence, login/sign-out, legacy demo upgrades, demo recurrence, and mobile widths from 320 to 1440 pixels. Fixed narrow-screen overflow found during testing.
+- Strict TypeScript, the production build, and lint passed. Task screen code loads on demand to keep the initial client bundle smaller. Vite reports an advisory initial-chunk size warning at approximately 502 kB.
+- The November 18 review fixed global search and Quick Add retaining a project's active scope, which could hide the selected or newly added task. Those entry points now reset the task screen's project and filter scope. It also fixed demo monthly recurrence retaining the old day after rescheduling.
+- Simplified the README to give existing users a direct Stage 2B path, with explicit instructions to skip migrations and account checks that already succeeded.
+- The review also made description/project-notes labels explicit and routed event search results to the existing Today schedule. These keep accessibility and event navigation working while Plan hosts Tasks.
+- Final November 18 checks passed with 10 database tests, strict TypeScript, the production build, and zero Oxlint diagnostics across 15 files. The SQL-backed browser review also passed save failure/retry, project-scoped search/quick-add regressions, demo monthly rescheduling, existing section navigation/settings, sign-out/sign-in persistence, and production demo restrictions.
+
+#### Setup, remaining work, and limits
+
+- Ensure `202611170002_task_manager.sql` has succeeded once, then restart Align if code has changed. Skip rerunning it if it already succeeded. The local tests apply the migrations automatically to an isolated test database. Hosted task writes and real emailed recovery still need manual verification.
+- Repeat options are daily, weekly, and monthly. The next dated task appears after completion, including an overdue next date when catching up. Editing, archiving or deleting one occurrence affects that occurrence; any already-created next occurrence remains independent.
+- Project detail selection and filters reset after a full refresh. Saved tasks, subtasks, project assignments, notes, completion and recurrence records persist.
+- The full dependency audit on November 18 reported zero vulnerabilities. Vite's initial bundle size advisory remains at approximately 502 kB.
+
+### 2C · Calendar and time blocking
 
 - Implement day, week, and month views with event creation, editing, deletion, and rescheduling. Include categories, notes, recurrence, reminder records, and optional linked tasks.
 - Schedule tasks into time blocks and test all-day boundaries, timezone changes, daylight saving transitions, and recurring event edits. Keep calendar provider sync outside this release.
 
-### 2C · Routines and recurring checklists
+### 2D · Routines and recurring checklists
 
 - Add routine categories, descriptions, scheduled weekdays, preferred times, estimated durations, ordered steps, day-specific instructions, and reminders.
 - Add a template library with a weekly hair care example that uses different wash-day and refresh-day steps. Keep templates, routine definitions, and dated occurrences separate.
 - Add repeatable daily occurrence generation, completion history, and checklist editing and reordering. Verify that completing one occurrence affects only its date.
 
-### 2D · Habits and shared completion
+### 2E · Habits and shared completion
 
 - Add a weekly completion grid for yes/no, numerical, and duration habits with daily, weekly, and custom targets.
 - Calculate consistency and streaks from saved history, including scheduled rest days. Link routine steps to habits and verify that either completion path uses the same daily habit record.

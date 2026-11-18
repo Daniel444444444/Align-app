@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Task, type Workspace } from './model'
+import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Project, type Task, type Workspace } from './model'
+import { normalizeTask, type TaskMutation } from './tasks'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -24,6 +25,14 @@ function backend() {
 }
 
 export function errorMessage(error: unknown) {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    if (error.code === '23505') return 'This record already exists. Refresh to load saved changes before trying again.'
+    if (error.code === '23503') return 'A linked record is unavailable. Refresh and choose the linked project again.'
+  }
+  if (typeof error === 'object' && error !== null && 'code' in error &&
+    (error.code === 'PGRST202' || error.code === '42883')) {
+    return 'The database needs the latest Align migration. Apply 202611170002_task_manager.sql, then refresh.'
+  }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
   }
@@ -65,8 +74,8 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const utcMidnight = Date.parse(`${today}T00:00:00Z`)
   const earliest = new Date(utcMidnight - 86_400_000).toISOString()
   const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
-  const [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders] = await Promise.all([
-    client.from('tasks').select('id,title,category,priority,due_date,completed_at').eq('user_id', userId).order('created_at'),
+  const [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories] = await Promise.all([
+    client.rpc('task_records'),
     client.from('calendar_events').select('id,title,category,starts_at,ends_at').eq('user_id', userId).gt('ends_at', earliest).lt('starts_at', latest).order('starts_at'),
     client.from('routine_occurrences').select('id,occurrence_date,completed_at,routines(title,routine_steps(id,scheduled_days)),routine_step_logs(step_id)').eq('user_id', userId).eq('occurrence_date', today),
     client.from('habits').select('id,title,scheduled_days,target').eq('user_id', userId).order('title'),
@@ -75,15 +84,19 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.from('mood_logs').select('mood').eq('user_id', userId).eq('log_date', today).maybeSingle(),
     client.from('focus_sessions').select('elapsed_seconds,completed_at').eq('user_id', userId).gte('completed_at', earliest).lt('completed_at', latest),
     client.from('reminders').select('id,title,remind_at').eq('user_id', userId).is('read_at', null).lte('remind_at', now.toISOString()).order('remind_at', { ascending: false }).limit(20),
+    client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
+    client.from('categories').select('title').eq('user_id', userId).order('title'),
   ])
-  for (const result of [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders]) {
+  for (const result of [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories]) {
     if (result.error) throw result.error
   }
   const values = new Map(habitLogs.data?.map((log) => [log.habit_id, Number(log.value)]))
   return {
     activityDate: today,
     preferences,
-    tasks: (tasks.data ?? []) as Task[],
+    tasks: (tasks.data ?? []).map(normalizeTask),
+    projects: projects.data ?? [],
+    categories: (categories.data ?? []).map((category) => category.title),
     events: events.data ?? [],
     routines: (routines.data ?? []).flatMap((occurrence) => {
       const routine = Array.isArray(occurrence.routines) ? occurrence.routines[0] : occurrence.routines
@@ -125,13 +138,17 @@ export async function saveAccountPreferences(preferences: Preferences) {
   if (error) throw error
 }
 
-export async function insertTask(userId: string, task: Task) {
-  const { error } = await backend().from('tasks').insert({ ...task, user_id: userId })
+export async function mutateTask(mutation: TaskMutation): Promise<Task[]> {
+  const { error, data } = await backend().rpc('mutate_task', {
+    p_action: mutation.action, p_task: { ...mutation.task, version: mutation.task.version || null },
+    p_step_id: mutation.stepId ?? null, p_completed: mutation.completed ?? null,
+  })
   if (error) throw error
+  return (data ?? []).map(normalizeTask)
 }
 
-export async function setTaskCompletion(userId: string, id: string, completedAt: string | null) {
-  const { error } = await backend().from('tasks').update({ completed_at: completedAt })
-    .eq('user_id', userId).eq('id', id).select('id').single()
+export async function persistProject(project: Project): Promise<Project> {
+  const { error, data } = await backend().rpc('save_project', { p_project: project })
   if (error) throw error
+  return data as Project
 }

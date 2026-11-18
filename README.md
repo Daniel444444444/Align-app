@@ -1,6 +1,8 @@
 # Align
 
-Stage 1 is a responsive web app with a Today dashboard, five workspace sections, skippable onboarding and a Supabase account foundation.
+Align includes the responsive app foundation, Supabase accounts, onboarding, and the Stage 2B task manager with projects, subtasks, archive/restore, filters, and recurring tasks.
+
+If signing in already works, continue with [Stage 2B](#enable-stage-2b-in-your-existing-supabase-project). Each migration runs once. You can skip setup and account tests you have already completed successfully.
 
 ## Run it on your computer
 
@@ -19,33 +21,45 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. Open its **SQL Editor**, paste the contents of `supabase/migrations/202611160001_align_foundation.sql` into a new query and run it once. Then run `supabase/migrations/202611170001_profile_preferences.sql` in another new query. If you already ran the foundation migration, run only the newer profile preferences migration.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611170002_task_manager.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
 
-Run `npm.cmd run build` to type-check and create a production bundle in `dist`. Configure the same publishable settings before building for another environment.
+Run `npm.cmd run build` to check TypeScript and create a production bundle in `dist`. Run `npm.cmd test` for the isolated PostgreSQL regression tests. These commands check the code on this computer.
 
-## Update an existing Stage 1 database
+## Enable Stage 2B in your existing Supabase project
 
-Open the following file in Notepad, select all its contents with **Ctrl+A**, and copy with **Ctrl+C**.
+If `202611170002_task_manager.sql` already ran successfully, continue to the manual checklist below. Otherwise, open the task migration using PowerShell.
 
 ```powershell
-notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611170001_profile_preferences.sql"
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611170002_task_manager.sql"
 ```
 
-In your Supabase project, open **SQL Editor → New query**, paste the contents, and click **Run** once. This adds timezone preference saving. Restart your local Align server after configuration or application changes.
+In Notepad, press **Ctrl+A**, then **Ctrl+C**. In Supabase, open **SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. You should receive a success message. Then restart Align and open **Plan**.
 
-## Manually verify Stage 2A
+## Manually verify Stage 2B
 
-1. Create an account and confirm its email. Complete or skip onboarding questions.
-2. Open **Profile and settings**, edit your display name and timezone, and save. Refresh and verify both values remain.
-3. Add a task with Quick add. Sign out, then sign in again. The task and profile should remain.
-4. Use **Forgot password?** and follow the emailed link. Set a new password and verify that it signs you in.
-5. Sign into another account in a private browser window. Its dashboard should show its own records. Add a task there, then verify the first account still shows only its own tasks.
+1. In **Plan**, use **New project** to add a name, deadline and notes.
+2. Add a task to that project. Enter a description, category, priority, due date, estimated minutes and two subtasks. Save, edit it, and verify your changes.
+3. Expand **Subtasks** and check one step. Refresh and confirm the step stays checked.
+4. Try the task views, search, priority/category filters and sorting. Archive a task, find it under **Archived**, and restore it.
+5. Create a daily task due today. Complete it on **Today**, then open **Plan → Completed** and **Upcoming**. The completed record and the next incomplete occurrence should both exist. Daily, weekly and monthly repeats are supported.
+6. Open the project to verify its tasks and progress. Edit project notes and verify they survive refresh.
+7. Delete a task and confirm deletion. Try **Quick add**, then sign out and back in to check persistence.
+
+Repeating tasks create the next occurrence after completion. Edits and archive/delete actions affect the selected occurrence. Future occurrences already created keep their own records. Browser filters and the selected project reset on refresh.
+
+## Earlier account checks
+
+Repeat these checks only if you have yet to verify them, or if you change the account setup.
+
+1. Verify that your existing account's display name and timezone survive saving and refreshing.
+2. Use **Forgot password?**, follow the emailed link, and verify your new password.
+3. Use different browser profiles or different browsers for two accounts. Verify each sees only its own tasks.
 
 The local build and tests cover the application and database policies. Live confirmation emails, reset emails, and cross-browser sign-ins must be verified with your configured Supabase project.
 
 ## What comes next
 
-Stage 2A strengthens authentication and database access. Stage 2B expands task, project and calendar management after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.
+Stage 2C adds calendar scheduling after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.

@@ -23,6 +23,33 @@ export interface Task {
   priority: Priority
   due_date: string | null
   completed_at: string | null
+  description: string
+  estimated_minutes: number | null
+  project_id: string | null
+  goal_id: string | null
+  milestone_id: string | null
+  archived_at: string | null
+  recurrence_rule: string | null
+  recurrence_id: string | null
+  recurrence_day: number | null
+  version: number
+  created_at: string
+  steps: TaskStep[]
+}
+
+export interface TaskStep {
+  id: string
+  title: string
+  completed_at: string | null
+  position: number
+}
+
+export interface Project {
+  id: string
+  title: string
+  notes: string
+  due_date: string | null
+  version: number
 }
 
 export interface CalendarEvent {
@@ -63,6 +90,8 @@ export interface Workspace {
   activityDate: string
   preferences: Preferences
   tasks: Task[]
+  projects: Project[]
+  categories: string[]
   events: CalendarEvent[]
   routines: RoutineOccurrence[]
   habits: Habit[]
@@ -104,7 +133,7 @@ export function todayRecords(workspace: Workspace, now: Date) {
   const { timezone } = workspace.preferences
   const today = dateKey(now, timezone)
   const day = new Date(`${today}T00:00:00Z`).getUTCDay()
-  const tasks = workspace.tasks.filter((task) => task.due_date === today)
+  const tasks = workspace.tasks.filter((task) => task.due_date === today && !task.archived_at)
   const habits = workspace.habits.filter((habit) => habit.scheduled_days.includes(day))
   const routines = workspace.routines.filter((routine) => routine.occurrence_date === today)
   const events = workspace.events.filter((event) =>

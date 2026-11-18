@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Bell, CalendarDays, ChevronRight, CircleHelp, Heart, LayoutGrid, LogIn, LogOut,
   Plus, Search, Settings2, Sparkles, Target, UserRound,
@@ -7,7 +7,10 @@ import { dateKey, eventTime, todayRecords, type Preferences, type Priority, type
 import { Dashboard, type Section } from './Dashboard'
 import { PreferencesForm, QuickAddForm } from './Forms'
 import { Sections, taskView, type PlanView } from './Sections'
+import { normalizeTask, type TaskActions } from '../lib/tasks'
 import { Empty, IconTile, Modal, Wordmark } from './ui'
+
+const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 
 const navigation = [
   { label: 'Today', icon: LayoutGrid },
@@ -22,6 +25,7 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  taskActions: TaskActions
   workspace: Workspace
   now: Date
   demo: boolean
@@ -43,7 +47,7 @@ function SearchPanel({ workspace, now, openResult }: {
   const { events, today } = todayRecords(workspace, now)
   const records = [
     ...workspace.tasks.map((task) => ({ ...task, kind: 'Task', section: 'Plan' as const, view: taskView(task, today) })),
-    ...events.map((event) => ({ ...event, kind: 'Event', section: 'Plan' as const })),
+    ...events.map((event) => ({ ...event, kind: 'Event', section: 'Today' as const })),
     ...workspace.goals.map((goal) => ({ ...goal, kind: 'Goal', section: 'Goals' as const })),
   ]
   const term = query.trim().toLowerCase()
@@ -64,6 +68,7 @@ export function Shell(props: ShellProps) {
   const { workspace, now, demo, email, pendingTask, status, failure, toggle, add, updatePreferences, account, previewOnboarding } = props
   const [section, setSection] = useState(currentSection)
   const [planView, setPlanView] = useState<PlanView>('Today')
+  const [planReset, setPlanReset] = useState(0)
   const [modal, setModal] = useState<'search' | 'add' | 'notifications' | 'settings' | null>(null)
   const timezone = workspace.preferences.timezone
   const name = workspace.preferences.name || (demo ? 'Demo workspace' : 'My account')
@@ -94,6 +99,7 @@ export function Shell(props: ShellProps) {
 
   function navigate(next: Section, view?: PlanView) {
     if (view) setPlanView(view)
+    if (next === 'Plan' && view) setPlanReset((current) => current + 1)
     window.location.hash = next.toLowerCase()
     if (next === section) window.scrollTo(0, 0)
   }
@@ -152,8 +158,11 @@ export function Shell(props: ShellProps) {
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} />
-          : <Sections section={section} workspace={workspace} now={now} demo={demo} view={planView}
-            selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} />}
+          : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading tasks…</p>}>
+            <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
+              selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />
+          </Suspense>
+          : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>
     </div>
     {menu(true)}
@@ -164,7 +173,7 @@ export function Shell(props: ShellProps) {
     {modal === 'add' && <Modal title="Quick add task" close={close}>
       <QuickAddForm date={dateKey(now, timezone)} save={async (title, priority, date) => {
         await add(title, priority, date)
-        const view = taskView({ id: '', title, priority, due_date: date, category: '', completed_at: null }, dateKey(now, timezone))
+        const view = taskView(normalizeTask({ id: '', title, priority, due_date: date, category: '', completed_at: null }), dateKey(now, timezone))
         if (view !== 'Today' || section !== 'Today') navigate('Plan', view)
         close()
       }} />

@@ -85,7 +85,7 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask 
     Number(Boolean(a.completed_at)) - Number(Boolean(b.completed_at)) ||
     priorityOrder[a.priority] - priorityOrder[b.priority]
   ).slice(0, 3)
-  const deadlines = workspace.tasks.filter((task) => task.due_date && task.due_date > today && !task.completed_at)
+  const deadlines = workspace.tasks.filter((task) => task.due_date && task.due_date > today && !task.completed_at && !task.archived_at)
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '')).slice(0, 3)
   const goal = workspace.goals.find((item) => !item.completed_at) ?? workspace.goals[0]
   const nextTask = priorities.find((task) => !task.completed_at)

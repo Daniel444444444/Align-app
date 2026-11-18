@@ -1,6 +1,6 @@
 # Align project instructions
 
-Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user's revised Stage 2A covers authentication and database. Stage 2B needs explicit authorization.
+Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user's Stage 2B covers task management. Calendar work in Stage 2C needs explicit authorization.
 
 ## Architecture
 
@@ -16,6 +16,13 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Preserve Supabase's browser-profile session sharing. Test different accounts in separate browser contexts. Skip unchanged preference writes and refresh date-scoped records when the local date changes, avoiding a dashboard read as a prerequisite for reporting a successful profile save.
 - Update preferences in workspace state after the save RPC succeeds. Keep failed edits in the form for retry and preserve the prior saved values on failure. Verify demo restrictions against a production build as well as the development server.
 - Plan for native clients to use the same account IDs and backend contracts. Keep platform-specific session storage, links, notifications, and lifecycle behavior in the platform clients. Add native integrations when Stage 6 is authorized.
+- Keep task calculations and demo recurrence in `src/lib/tasks.ts`, and task/project views in the lazily loaded `src/components/Tasks.tsx`. Normalize pre-existing task records and demo stores with defaults for new fields.
+- Use `task_records`, `mutate_task`, and `save_project` for task/project persistence. Mutations run as the authenticated owner. Task and subtask edits save in one transaction, with optimistic versions and row locks to reject stale writes. Reflect returned canonical records in workspace state.
+- Represent each recurring occurrence as a task row with its own ID, date, subtasks and completion timestamp. Completing an occurrence creates one next date. Enforce uniqueness on owner/recurrence ID/date. Preserve month-end anchors and clear subtask completions in generated occurrences. Keep calendar links tied to occurrence IDs and preserve goal/milestone links.
+- Archive hides an occurrence from active lists and progress. Restore uses the same record. Destructive deletion requires a confirmation. Existing future occurrences are independent of edits or deletion of an earlier one.
+- Global search and global quick add reset task screen project/filter scope when selecting a task view, ensuring the target task is visible. Local sidebar selection keeps its scope until the user changes it.
+- Route event search results to the existing Today schedule until the calendar stage provides its own destination. Use explicit labels for textareas so saved text does not alter their accessible names.
+- Keep demo recurrence edits aligned with PostgreSQL behavior. A due-date change resets the monthly anchor, and completing the occurrence copies fresh steps to the next date.
 
 ## Design system
 
@@ -32,3 +39,4 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Calculate analytics from completion records. Keep goal outcome completion distinct from milestone preparation. Reset mode changes visibility while preserving tasks.
 - Keep AI proposals structured and editable. Apply changes only after explicit user approval. Label demonstration output.
 - Run `npm.cmd run build` on Windows for strict type checks and the production build. Run available feature checks and lint without changing tooling solely for a review. Verify changes through the normal app entry point. When changing database access, verify same-account success and cross-account denial. Distinguish local database checks and simulated authentication from verification against a live Supabase project. Update setup instructions when configuration changes.
+- Run `npm.cmd test` for PostgreSQL task regressions. Tests use PGlite, create temporary auth fixtures, and apply the real migrations to an isolated in-memory database. Keep recurrence retry, rollback and account-isolation checks when changing task persistence.

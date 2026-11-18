@@ -1,41 +1,13 @@
-import { CalendarDays, Heart, Sparkles, Target, Timer } from 'lucide-react'
-import { displayDate, goalPercent, todayRecords, type Task, type Workspace } from '../lib/model'
-import { EventList, TaskList, type Section } from './Dashboard'
+import { Heart, Sparkles, Target, Timer } from 'lucide-react'
+import { displayDate, goalPercent, type Workspace } from '../lib/model'
+import { type Section } from './Dashboard'
 import { Empty, IconTile, Progress } from './ui'
 
-export type PlanView = 'Inbox' | 'Today' | 'Upcoming' | 'Completed'
-const planViews: PlanView[] = ['Inbox', 'Today', 'Upcoming', 'Completed']
+export { taskView, type PlanView } from '../lib/tasks'
 
-export function taskView(task: Task, today: string): PlanView {
-  if (task.completed_at) return 'Completed'
-  if (!task.due_date || task.due_date < today) return 'Inbox'
-  return task.due_date === today ? 'Today' : 'Upcoming'
-}
-
-export function Sections({ section, workspace, now, demo, view, selectView, toggle, pendingTask }: {
-  section: Exclude<Section, 'Today'>; workspace: Workspace; now: Date; demo: boolean;
-  view: PlanView; selectView: (view: PlanView) => void; toggle: (task: Task) => void; pendingTask: string | null;
+export function Sections({ section, workspace, demo }: {
+  section: Exclude<Section, 'Today' | 'Plan'>; workspace: Workspace; demo: boolean;
 }) {
-  const { today, events } = todayRecords(workspace, now)
-  if (section === 'Plan') {
-    const tasks = workspace.tasks.filter((task) => taskView(task, today) === view)
-    return <>
-      <section className="welcome"><h1>Plan<span className="greeting-period">.</span></h1><p>Tasks and time blocks in one place.</p></section>
-      <div className="dashboard-grid">
-        <section className="card panel">
-          <h2 className="section-title">Tasks</h2>
-          <div className="segmented" aria-label="Task view" role="group">{planViews.map((item) =>
-            <button key={item} className={view === item ? 'selected' : ''} aria-pressed={view === item} onClick={() => selectView(item)}>{item}</button>
-          )}</div>
-          {tasks.length ? <TaskList tasks={tasks} toggle={toggle} pendingTask={pendingTask} /> : <Empty>No tasks in this view.</Empty>}
-        </section>
-        <section className="card panel">
-          <div className="panel-heading"><IconTile icon={CalendarDays} tone="blue" /><h2>Today’s schedule</h2></div>
-          {events.length ? <EventList events={events} timezone={workspace.preferences.timezone} /> : <Empty>No events on your schedule today.</Empty>}
-        </section>
-      </div>
-    </>
-  }
   if (section === 'Goals') return <>
     <section className="welcome"><h1>Goals<span className="greeting-period">.</span></h1><p>Follow the outcomes you’re working toward.</p></section>
     {workspace.goals.length ? <div className="dashboard-grid">{workspace.goals.map((goal) =>

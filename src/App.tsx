@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AuthScreen, OnboardingScreen, PasswordRecovery } from './components/Forms'
 import { Shell } from './components/Shell'
 import { Wordmark } from './components/ui'
 import { loadDemo, saveDemo } from './lib/demo'
 import { demoEnabled } from './lib/features'
-import { dateKey, type Onboarding, type Preferences, type Priority, type Task, type Workspace } from './lib/model'
+import { dateKey, type Onboarding, type Preferences, type Priority, type Project, type Task, type Workspace } from './lib/model'
+import { nextOccurrence, normalizeTask, type TaskMutation, type TaskActions } from './lib/tasks'
 import {
-  errorMessage, finishOnboarding, insertTask, loadAccount, loadWorkspace,
-  saveAccountPreferences, setTaskCompletion, supabase,
+  errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, persistProject,
+  saveAccountPreferences, supabase,
 } from './lib/supabase'
 
 function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) {
@@ -47,6 +48,7 @@ function WorkspaceScreen({ initial, session, account }: {
   const [failure, setFailure] = useState('')
   const [pendingTask, setPendingTask] = useState<string | null>(null)
   const [demoOnboarding, setDemoOnboarding] = useState(false)
+  const mutationLock = useRef(false)
   const userId = session?.user.id
   const { preferences, activityDate } = workspace
   const today = dateKey(now, preferences.timezone)
@@ -77,7 +79,7 @@ function WorkspaceScreen({ initial, session, account }: {
     result.then((next) => {
       if (active) {
         setWorkspace((current) => ({
-          ...next, preferences: current.preferences, tasks: current.tasks, goals: current.goals,
+          ...next, preferences: current.preferences, goals: current.goals,
           routines: userId ? next.routines : current.routines,
         }))
         setFailure('')
@@ -93,32 +95,76 @@ function WorkspaceScreen({ initial, session, account }: {
     setFailure('')
   }
 
-  async function toggle(task: Task) {
-    if (pendingTask) return
-    setPendingTask(task.id)
-    const completed_at = task.completed_at ? null : new Date().toISOString()
+  async function changeTask(mutation: TaskMutation) {
+    if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+    mutationLock.current = true
+    setPendingTask(mutation.task.id)
     try {
-      if (userId) await setTaskCompletion(userId, task.id, completed_at)
-      update((current) => ({
-        ...current, tasks: current.tasks.map((item) => item.id === task.id ? { ...item, completed_at } : item),
-      }))
-      setStatus(completed_at ? 'Task completed' : 'Task reopened')
-    } catch (error) {
-      setFailure(errorMessage(error))
+      if (userId) {
+        const tasks = await mutateTask(mutation)
+        update((current) => ({ ...current, tasks,
+          categories: [...new Set([...current.categories, ...tasks.map((task: Task) => task.category).filter(Boolean)])] }))
+      } else {
+        const { task, action } = mutation
+        const timestamp = new Date().toISOString()
+        let tasks = workspace.tasks.filter((item) => item.id !== task.id)
+        let changed = { ...task, version: task.version + 1 }
+        if (action === 'save') {
+          const previous = workspace.tasks.find((item) => item.id === task.id)
+          const dueDay = task.due_date ? Number(task.due_date.slice(-2)) : null
+          changed = { ...changed,
+            recurrence_id: task.recurrence_rule ? task.recurrence_id ?? task.id : null,
+            recurrence_day: task.recurrence_rule
+              ? previous?.due_date === task.due_date ? previous.recurrence_day ?? dueDay : dueDay
+              : null,
+          }
+        }
+        if (action === 'complete') changed = { ...changed, completed_at: mutation.completed ? timestamp : null }
+        if (action === 'archive') changed = { ...changed, archived_at: mutation.completed ? timestamp : null }
+        if (action === 'step') changed = { ...changed, steps: task.steps.map((step) =>
+          step.id === mutation.stepId ? { ...step, completed_at: mutation.completed ? timestamp : null } : step) }
+        if (action !== 'delete') tasks.push(changed)
+        if (action === 'complete' && mutation.completed) {
+          const next = nextOccurrence(task)
+          if (next && !tasks.some((item) => item.recurrence_id === next.recurrence_id && item.due_date === next.due_date)) tasks.push(next)
+        }
+        update((current) => ({ ...current, tasks,
+          categories: [...new Set([...current.categories, task.category].filter(Boolean))] }))
+      }
+      setStatus('Task ' + ({ save: 'saved', delete: 'deleted', archive: 'updated', complete: 'updated', step: 'updated' }[mutation.action]))
     } finally {
+      mutationLock.current = false
       setPendingTask(null)
     }
   }
 
-  async function add(title: string, priority: Priority, date: string | null) {
-    const task: Task = {
-      id: crypto.randomUUID(), title, priority, due_date: date, completed_at: null, category: '',
+  async function toggle(task: Task) {
+    try {
+      await changeTask({ action: 'complete', task, completed: !task.completed_at })
+    } catch (error) {
+      setFailure(errorMessage(error))
     }
-    if (userId) await insertTask(userId, task)
-    update((current) => ({ ...current, tasks: [...current.tasks, task] }))
-    setStatus('Task added')
   }
 
+  async function add(title: string, priority: Priority, date: string | null) {
+    const task = normalizeTask({
+      id: crypto.randomUUID(), title, priority, due_date: date, completed_at: null, category: '',
+      version: 0,
+    })
+    await changeTask({ action: 'save', task })
+  }
+
+  const taskActions: TaskActions = {
+    save: (task) => changeTask({ action: 'save', task }),
+    archive: (task) => changeTask({ action: 'archive', task, completed: !task.archived_at }),
+    remove: (task) => changeTask({ action: 'delete', task }),
+    step: (task, step) => changeTask({ action: 'step', task, stepId: step.id, completed: !step.completed_at }),
+    saveProject: async (project: Project) => {
+      const saved = userId ? await persistProject(project) : { ...project, version: project.version + 1 }
+      update((current) => ({ ...current, projects: [...current.projects.filter((item) => item.id !== project.id), saved] }))
+      setStatus('Project saved')
+    },
+  }
   async function savePreferences(values: Preferences) {
     const unchanged = (Object.keys(values) as (keyof Preferences)[])
       .every((key) => values[key] === preferences[key])
@@ -157,6 +203,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    taskActions={taskActions}
     pendingTask={pendingTask} failure={failure} status={status} toggle={(task) => void toggle(task)} add={add}
     updatePreferences={savePreferences} account={() => {
       void account().catch((error: unknown) => setFailure(errorMessage(error)))
