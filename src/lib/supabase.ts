@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Project, type Task, type Workspace } from './model'
 import { normalizeTask, type TaskMutation } from './tasks'
 import { normalizeEvent, type CalendarMutation } from './calendar'
+import { summarizeOccurrence, type RoutineData, type RoutineMutation, type RoutineCompletion } from './routines'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -32,7 +33,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migration. Apply 202611180001_calendar.sql after the earlier migrations, then refresh.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611180003_routine_builder.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -70,7 +71,6 @@ export async function loadAccount(userId: string) {
 export async function loadWorkspace(userId: string, preferences: Preferences, now: Date): Promise<Workspace> {
   const client = backend()
   const today = dateKey(now, preferences.timezone)
-  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
   // Query a UTC window wide enough to include any local date, then match the exact local day.
   const utcMidnight = Date.parse(`${today}T00:00:00Z`)
   const earliest = new Date(utcMidnight - 86_400_000).toISOString()
@@ -78,7 +78,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories] = await Promise.all([
     client.rpc('task_records'),
     client.rpc('calendar_records'),
-    client.from('routine_occurrences').select('id,occurrence_date,completed_at,routines(title,routine_steps(id,scheduled_days)),routine_step_logs(step_id)').eq('user_id', userId).eq('occurrence_date', today),
+    client.rpc('routine_records'),
     client.from('habits').select('id,title,scheduled_days,target').eq('user_id', userId).order('title'),
     client.from('habit_logs').select('habit_id,value').eq('user_id', userId).eq('log_date', today),
     client.from('goals').select('id,title,target_date,target_value,current_value,completed_at').eq('user_id', userId).order('created_at'),
@@ -99,17 +99,8 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     projects: projects.data ?? [],
     categories: (categories.data ?? []).map((category) => category.title),
     events: (events.data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event, preferences.timezone)),
-    routines: (routines.data ?? []).flatMap((occurrence) => {
-      const routine = Array.isArray(occurrence.routines) ? occurrence.routines[0] : occurrence.routines
-      if (!routine) return []
-      const steps = routine.routine_steps.filter((step) => (step.scheduled_days as number[]).includes(weekday))
-      const completed = new Set(occurrence.routine_step_logs.map((log) => log.step_id))
-      return [{
-        id: occurrence.id, title: routine.title, occurrence_date: occurrence.occurrence_date,
-        completed_at: occurrence.completed_at, doneSteps: steps.filter((step) => completed.has(step.id)).length,
-        totalSteps: steps.length,
-      }]
-    }),
+    routines: normalizeRoutineData(routines.data).occurrences,
+    routineDefinitions: normalizeRoutineData(routines.data).definitions,
     habits: (habits.data ?? []).map((habit) => ({ ...habit, target: Number(habit.target), value: values.get(habit.id) ?? 0 })),
     goals: goals.data ?? [],
     mood: mood.data?.mood ?? null,
@@ -161,4 +152,21 @@ export async function mutateCalendar(mutation: CalendarMutation) {
   })
   if (error) throw error
   return (data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event))
+}
+
+function normalizeRoutineData(data: RoutineData | null): RoutineData {
+  return { definitions: data?.definitions ?? [], occurrences: (data?.occurrences ?? []).map(summarizeOccurrence) }
+}
+export async function persistRoutine(mutation: RoutineMutation): Promise<RoutineData> {
+  const { data, error } = await backend().rpc('mutate_routine', { p_action: mutation.action, p_routine: mutation.routine })
+  if (error) throw error
+  return normalizeRoutineData(data)
+}
+export async function persistRoutineCompletion(mutation: RoutineCompletion): Promise<RoutineData> {
+  const { data, error } = await backend().rpc('mutate_routine_occurrence', {
+    p_id: mutation.occurrence.id, p_action: mutation.action, p_version: mutation.occurrence.version,
+    p_step_id: mutation.stepId ?? null, p_completed: mutation.completed ?? null,
+  })
+  if (error) throw error
+  return normalizeRoutineData(data)
 }

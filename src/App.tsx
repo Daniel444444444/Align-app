@@ -8,9 +8,10 @@ import { demoEnabled } from './lib/features'
 import { dateKey, type Onboarding, type Preferences, type Priority, type Project, type Task, type Workspace } from './lib/model'
 import { nextOccurrence, normalizeTask, type TaskMutation, type TaskActions } from './lib/tasks'
 import { type CalendarMutation } from './lib/calendar'
+import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type RoutineActions, type RoutineData } from './lib/routines'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject,
-  saveAccountPreferences, supabase,
+  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion,
 } from './lib/supabase'
 
 function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) {
@@ -81,7 +82,7 @@ function WorkspaceScreen({ initial, session, account }: {
       if (active) {
         setWorkspace((current) => ({
           ...next, preferences: current.preferences, goals: current.goals,
-          routines: userId ? next.routines : current.routines,
+          routines: next.routines,
         }))
         setFailure('')
       }
@@ -199,6 +200,30 @@ function WorkspaceScreen({ initial, session, account }: {
       setStatus('Project saved')
     },
   }
+  function updateRoutineData(data: RoutineData) {
+    update(current => ({ ...current, routineDefinitions: data.definitions, routines: data.occurrences,
+      categories: [...new Set([...current.categories, ...data.definitions.map(item => item.category).filter(Boolean)])] }))
+  }
+  const routineActions: RoutineActions = {
+    save: async mutation => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        const data = { definitions: workspace.routineDefinitions, occurrences: workspace.routines }
+        updateRoutineData(userId ? await persistRoutine(mutation) : applyDemoRoutine(data, mutation, today, preferences.timezone))
+        setStatus(mutation.action === 'delete' ? 'Routine and history deleted' : 'Routine saved')
+      } finally { mutationLock.current = false }
+    },
+    complete: async mutation => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        updateRoutineData(userId ? await persistRoutineCompletion(mutation) : applyDemoCompletion(
+          { definitions: workspace.routineDefinitions, occurrences: workspace.routines }, mutation, new Date().toISOString(), preferences.timezone))
+        setStatus('Checklist updated')
+      } finally { mutationLock.current = false }
+    },
+  }
   async function savePreferences(values: Preferences) {
     const unchanged = (Object.keys(values) as (keyof Preferences)[])
       .every((key) => values[key] === preferences[key])
@@ -225,9 +250,11 @@ function WorkspaceScreen({ initial, session, account }: {
       goals: goal ? [...current.goals.filter((item) => item.id !== 'demo-first-goal'), {
         id: 'demo-first-goal', title: goal, target_date: null, target_value: null, current_value: 0, completed_at: null,
       }] : current.goals,
-      routines: routine ? [...current.routines.filter((item) => item.id !== `demo-first-routine-${today}`), {
-        id: `demo-first-routine-${today}`, title: routine, occurrence_date: today, totalSteps: 0, doneSteps: 0, completed_at: null,
-      }] : current.routines,
+      ...(routine ? (() => {
+        const definition = { ...newRoutine(today), title: routine, steps: [] }
+        const data = ensureDemoDay({ definitions: [...current.routineDefinitions, definition], occurrences: current.routines }, today, personal.timezone)
+        return { routineDefinitions: data.definitions, routines: data.occurrences }
+      })() : {}),
     }))
     window.location.hash = 'today'
     setDemoOnboarding(false)
@@ -238,6 +265,7 @@ function WorkspaceScreen({ initial, session, account }: {
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
     taskActions={taskActions}
+    routineActions={routineActions}
     changeCalendar={changeCalendar}
     pendingTask={pendingTask} failure={failure} status={status} toggle={(task) => void toggle(task)} add={add}
     updatePreferences={savePreferences} account={() => {

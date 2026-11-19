@@ -32,6 +32,56 @@
   --header-height: 70px;
 }
 
+/* Routine definitions and dated checklists share the existing card system. */
+.routine-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); gap: 20px; }
+.routine-actions, .routine-detail-toolbar, .routine-library-controls, .routine-date-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.routine-detail-toolbar { justify-content: space-between; margin: 0 0 20px; }
+.routine-library-controls { margin: 0 0 22px; }
+.routine-library-controls input { flex: 1; min-width: 160px; }
+.routine-library-controls select { max-width: 100%; }
+.routine-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; }
+.routine-card .panel-heading, .routine-card p { margin: 0; }
+.routine-card h2, .routine-open { overflow-wrap: anywhere; }
+.routine-card-progress { margin-top: auto; display: grid; gap: 8px; font-size: 12px; }
+.routine-detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 22px; align-items: start; }
+.routine-detail-grid > *, .routine-detail-grid .panel-heading { min-width: 0; flex-wrap: wrap; }
+.routine-date-controls { margin-bottom: 14px; }
+.routine-date-controls .field { flex: 1; min-width: 145px; }
+.routine-week-selector { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 22px; }
+.routine-week-selector .button { flex-direction: column; padding: 9px 2px; gap: 5px; min-width: 0; font-size: 12px; }
+.routine-week-selector .selected { background: var(--primary, #6366f1); color: white; }
+.routine-progress-label { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin: 10px 0; }
+.routine-checklist-steps, .routine-history { list-style: none; padding: 0; margin: 14px 0; }
+.routine-checklist-steps li { display: flex; gap: 12px; padding: 12px 0; align-items: flex-start; border-bottom: 1px solid var(--border); }
+.routine-checklist-steps .task-check { flex-shrink: 0; margin-top: 2px; }
+.routine-instructions { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.routine-history button { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; gap: 12px; padding: 12px 0; color: var(--text); border: 0; border-bottom: 1px solid var(--border); background: transparent; }
+.routine-history small { color: var(--muted); }
+.routine-builder .routine-form-fields { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.routine-step-editors { display: grid; gap: 16px; }
+.routine-step-editor { display: grid; gap: 12px; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.routine-step-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.routine-step-toolbar > div { display: flex; }
+.routine-day-picker { border: 0; padding: 0; margin: 0; min-width: 0; }
+.routine-day-picker legend { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.routine-day-picker > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.routine-day-picker label { display: flex; gap: 5px; align-items: center; font-size: 12px; padding: 7px 5px; }
+.routine-day-picker input { width: 16px; height: 16px; accent-color: #6366f1; }
+.routine-template-list { display: grid; gap: 12px; margin-top: 18px; }
+.routine-template-list .button { flex-direction: column; align-items: flex-start; text-align: left; white-space: normal; }
+.routine-template-list small { font-weight: 400; line-height: 1.5; }
+.dashboard-routine { padding: 18px 0; border-bottom: 1px solid var(--border); }
+.routine-open { width: 100%; justify-content: space-between; text-align: left; }
+.icon-tile.rose { color: #ac346a; background: #fce8f0; }
+.icon-tile.cyan { color: #08758a; background: #e1f6fa; }
+@media (max-width: 760px) {
+  .task-page-heading.routine-page-heading { flex-direction: column; align-items: stretch; }
+  .routine-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .routine-week-selector { gap: 2px; }
+  .routine-week-selector .button { font-size: 10px; }
+  .routine-library-controls > * { max-width: 100%; }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0f172a;

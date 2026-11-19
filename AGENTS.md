@@ -1,6 +1,6 @@
 # Align project instructions
 
-Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user's Stage 2C covers the calendar and task time blocking. Stage 2D needs explicit authorization.
+Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user authorized Stage 2D, routine building and recurring checklists. Stage 2E needs explicit authorization.
 
 ## Architecture
 
@@ -29,6 +29,11 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Task scheduling is derived from calendar event links. Calendar writes preserve task deadlines and IDs. Task completion is read from shared task state, and task deletion clears event links through the existing foreign key.
 - Persist reminder offsets as configuration until notification delivery is implemented. Keep source/external identity fields available for future provider adapters. Implement external synchronization only when authorized.
 - Clearly distinguish one occurrence's end date from the series' repeat-until date. Preserve support for intentional multi-day repeats, but explain their duration and possible self-overlap. Never reinterpret or shorten existing saved series automatically.
+- Keep portable routine rules and editable starter definitions in `src/lib/routines.ts`. Keep routine screens under Goals/Routines and load the builder/library on demand. Starter templates never create production records until the user reviews and saves a routine. Routine definitions, starter templates and dated checklists are separate objects.
+- Use `routine_records`, `mutate_routine`, and `mutate_routine_occurrence` for owner-scoped routine persistence. Reuse profile-row locks to serialize date generation and writes, and use versions to reject stale changes. A unique owner/routine/local-date key prevents duplicate occurrences. Generate today's scheduled checklists when loading; future dates remain previews and unrecorded past dates are not fabricated.
+- Snapshot the routine's display metadata and that weekday's ordered step definitions into each occurrence. Completion logs use `snapshot_step_id` plus a saved step snapshot, independent of live step foreign keys. Preserve `habit_id` in definitions/snapshots for Stage 2E, without writing habit completions yet.
+- Editing may refresh an untouched checklist today, but must preserve started, skipped and historical snapshots. Record `started_at` on the first checklist mutation even if all steps are later unchecked. Archive retains history; explicit permanent deletion removes the routine and its history after confirmation. Skip retains partial step logs; resume restores them.
+- Routine dates and preferred times follow the account's IANA timezone. Preserve saved local dates and snapshot timezone after timezone changes. Future completion is rejected in PostgreSQL and demo rules. Reuse the same shared occurrence state and checklist component in Today and routine details.
 
 ## Design system
 

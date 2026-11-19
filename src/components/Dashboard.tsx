@@ -8,10 +8,14 @@ import {
 } from '../lib/model'
 import { Empty, IconTile, Progress } from './ui'
 import { addDays, eventColor, expandEvents } from '../lib/calendar'
+import type { RoutineActions } from '../lib/routines'
+import { RoutineChecklist } from './RoutineChecklist'
 
 export type Section = 'Today' | 'Plan' | 'Goals' | 'Wellness' | 'AI'
 
 interface DashboardProps {
+  routineActions: RoutineActions
+  openRoutine: (id?: string, date?: string) => void
   workspace: Workspace
   now: Date
   demo: boolean
@@ -70,7 +74,7 @@ function Metric({ label, value, total, tone, icon }: {
   )
 }
 
-export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask }: DashboardProps) {
+export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask, routineActions, openRoutine }: DashboardProps) {
   const { today, tasks, habits, routines } = todayRecords(workspace, now)
   const events = expandEvents(workspace.events, today, addDays(today, 1), workspace.preferences.timezone)
   const { name, timezone } = workspace.preferences
@@ -151,9 +155,10 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask 
         </section>
 
         <section className="card panel">
-          <div className="panel-heading"><IconTile icon={Repeat2} tone="mint" /><h2>Daily routines</h2></div>
-          {routines.length ? <ul className="record-list">{routines.map((routine) => <li className="summary-row" key={routine.id}>
-            <span>{routine.title}</span><small>{routine.totalSteps ? `${routine.doneSteps} / ${routine.totalSteps} steps` : 'No steps added'}</small>
+          <div className="panel-heading"><IconTile icon={Repeat2} tone="mint" /><h2>Daily routines</h2><button className="text-button" onClick={() => openRoutine()}>All routines <ChevronRight size={15} /></button></div>
+          {routines.length ? <ul className="record-list">{routines.map((routine) => <li className="dashboard-routine" key={routine.id}>
+            <button className="text-button routine-open" onClick={() => openRoutine(routine.routine_id, today)}>{routine.title}<ChevronRight size={15} /></button>
+            <RoutineChecklist occurrence={routine} actions={routineActions} compact />
           </li>)}</ul> : <Empty>No routine occurrences scheduled for today.</Empty>}
         </section>
 

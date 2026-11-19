@@ -78,11 +78,46 @@ export interface CalendarEvent {
 
 export interface RoutineOccurrence {
   id: string
+  routine_id: string
   title: string
   occurrence_date: string
   completed_at: string | null
+  skipped_at: string | null
+  started_at: string | null
+  timezone: string
+  definition: Routine
+  steps: RoutineStepLog[]
+  version: number
   doneSteps: number
   totalSteps: number
+}
+
+export interface RoutineStep {
+  id: string
+  title: string
+  instructions: string
+  estimated_minutes: number | null
+  scheduled_days: number[]
+  habit_id: string | null
+  position: number
+}
+export interface RoutineStepLog extends RoutineStep { completed_at: string | null }
+export interface Routine {
+  id: string
+  title: string
+  description: string
+  category: string
+  icon: string
+  color: string
+  schedule_type: 'daily' | 'weekly'
+  scheduled_days: number[]
+  preferred_time: string | null
+  estimated_minutes: number | null
+  reminder_minutes: number[]
+  archived_at: string | null
+  starts_on: string
+  version: number
+  steps: RoutineStep[]
 }
 
 export interface Habit {
@@ -110,6 +145,7 @@ export interface Workspace {
   categories: string[]
   events: CalendarEvent[]
   routines: RoutineOccurrence[]
+  routineDefinitions: Routine[]
   habits: Habit[]
   goals: Goal[]
   mood: number | null
@@ -151,7 +187,8 @@ export function todayRecords(workspace: Workspace, now: Date) {
   const day = new Date(`${today}T00:00:00Z`).getUTCDay()
   const tasks = workspace.tasks.filter((task) => task.due_date === today && !task.archived_at)
   const habits = workspace.habits.filter((habit) => habit.scheduled_days.includes(day))
-  const routines = workspace.routines.filter((routine) => routine.occurrence_date === today)
+  const routines = workspace.routines.filter((routine) => routine.occurrence_date === today &&
+    !workspace.routineDefinitions.find(definition => definition.id === routine.routine_id)?.archived_at)
   return { today, tasks, habits, routines }
 }
 

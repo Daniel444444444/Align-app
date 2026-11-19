@@ -10,9 +10,11 @@ import { Sections, taskView, type PlanView } from './Sections'
 import { normalizeTask, type TaskActions } from '../lib/tasks'
 import { Empty, IconTile, Modal, Wordmark } from './ui'
 import { addDays, type CalendarMutation } from '../lib/calendar'
+import type { RoutineActions } from '../lib/routines'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
+const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ default: module.RoutinesScreen })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -29,10 +31,12 @@ const navigation = [
 
 function currentSection(): Section {
   if (window.location.hash.startsWith('#plan/')) return 'Plan'
+  if (window.location.hash.startsWith('#goals/')) return 'Goals'
   return navigation.find(({ label }) => `#${label.toLowerCase()}` === window.location.hash)?.label ?? 'Today'
 }
 
 interface ShellProps {
+  routineActions: RoutineActions
   changeCalendar: (mutation: CalendarMutation) => Promise<void>
   taskActions: TaskActions
   workspace: Workspace
@@ -81,7 +85,10 @@ export function Shell(props: ShellProps) {
   const [planView, setPlanView] = useState<PlanView>('Today')
   const [planReset, setPlanReset] = useState(0)
   const [planTab, setPlanTab] = useState<'tasks' | 'calendar'>(() => window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-  const [calendarFocus, setCalendarFocus] = useState(() => calendarHashDate() ?? dateKey(now, workspace.preferences.timezone))
+  const [goalsTab, setGoalsTab] = useState<'goals' | 'routines'>(() => window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+  const [routineFocus, setRoutineFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
+  const [routineDate, setRoutineDate] = useState(() => calendarHashDate())
+  const [calendarFocus, setCalendarFocus] = useState(() => (window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined) ?? dateKey(now, workspace.preferences.timezone))
   const [calendarReset, setCalendarReset] = useState(0)
   const [modal, setModal] = useState<'search' | 'add' | 'notifications' | 'settings' | null>(null)
   const timezone = workspace.preferences.timezone
@@ -92,7 +99,10 @@ export function Shell(props: ShellProps) {
     function change() {
       setSection(currentSection())
       setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-      const calendarDate = calendarHashDate()
+      setGoalsTab(window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+      setRoutineFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
+      setRoutineDate(calendarHashDate())
+      const calendarDate = window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined
       if (calendarDate) { setCalendarFocus(calendarDate); setCalendarReset((current) => current + 1) }
       window.scrollTo(0, 0)
     }
@@ -120,6 +130,12 @@ export function Shell(props: ShellProps) {
     if (next === 'Plan') setPlanTab('tasks')
     window.location.hash = next.toLowerCase()
     if (next === section) window.scrollTo(0, 0)
+  }
+  function openRoutine(id?: string, date?: string) {
+    const query = new URLSearchParams()
+    if (id) query.set('routine', id)
+    if (date) query.set('date', date)
+    window.location.hash = 'goals/routines' + (query.size ? '?' + query.toString() : '')
   }
 
   function menu(mobile: boolean) {
@@ -179,11 +195,18 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={planTab === 'tasks'} className={planTab === 'tasks' ? 'active' : ''} onClick={() => { setPlanTab('tasks'); window.location.hash = 'plan/tasks' }}>Tasks</button>
           <button aria-pressed={planTab === 'calendar'} className={planTab === 'calendar' ? 'active' : ''} onClick={() => { setPlanTab('calendar'); window.location.hash = 'plan/calendar' }}>Calendar</button>
         </div>}
-        {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} />
+        {section === 'Goals' && <div className="plan-switch" role="group" aria-label="Goals section">
+          <button aria-pressed={goalsTab === 'goals'} className={goalsTab === 'goals' ? 'active' : ''} onClick={() => { setGoalsTab('goals'); window.location.hash = 'goals' }}>Goals</button>
+          <button aria-pressed={goalsTab === 'routines'} className={goalsTab === 'routines' ? 'active' : ''} onClick={() => openRoutine()}>Routines</button>
+        </div>}
+        {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} />
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
                 selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />}
+          </Suspense>
+          : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
+            <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} />
           </Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>

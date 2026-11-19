@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2C is implemented and reviewed on November 18, 2026, with hosted setup and manual checks below. It awaits user approval. Stage 2D requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2D is implemented and locally verified on November 18, 2026. It awaits hosted setup, manual checks and user approval below. Stage 2E requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -116,9 +116,29 @@
 
 ### 2D · Routines and recurring checklists
 
-- Add routine categories, descriptions, scheduled weekdays, preferred times, estimated durations, ordered steps, day-specific instructions, and reminders.
-- Add a template library with a weekly hair care example that uses different wash-day and refresh-day steps. Keep templates, routine definitions, and dated occurrences separate.
-- Add repeatable daily occurrence generation, completion history, and checklist editing and reordering. Verify that completing one occurrence affects only its date.
+#### Completed
+
+- Added Goals → Routines with searchable category-filtered active/archived cards, icons/colors, scheduled weekdays, preferred time, estimated duration, today's progress and checklist shortcuts.
+- Added routine creation/editing, duplication with fresh IDs, archive/restore, permanent deletion confirmation, descriptions, daily/weekly schedules, day-specific ordered steps, instructions, step durations, touch-friendly reorder buttons and saved reminder offsets.
+- Added dated detail views, weekday/date/week navigation, per-step completion, percentages, complete all, skip/resume and saved completion history. Today uses the same occurrence state and completion API.
+- Added seven editable starter templates: morning, nighttime, skincare, weekly curly hair care, study, workout and weekly reset. Curly hair care uses Sunday wash-day steps and separate refresh-day steps. Starter definitions remain separate from user records until explicitly saved.
+- Added `202611180003_routine_builder.sql` with owner RLS retained, transactional routine and checklist RPCs, account-local-date generation, unique owner/routine/date identity, version checks and snapshot-based step logs. Existing onboarding and dated records remain readable. Habit link fields are retained for Stage 2E; habit completion is not implemented here.
+- Routine edits update future previews and today's untouched checklist. Started, skipped and historical snapshots keep their step names, instructions, order, durations and completion. Undoing all steps does not remove the started marker. Archive preserves history, while confirmed permanent deletion removes it.
+- Fixed mobile detail-header overflow and new routines being hidden by an active archive/search/category filter. Added explicit accessible names to builder selects.
+
+#### Verification and remaining setup
+
+- Automated tests cover weekday templates, date independence, duplicate prevention, atomic editing/reordering and rollback, stale writes, per-step/complete-all/skip/resume behavior, preserved snapshots after editing/deleting definition steps, archive/restore/duplicate/delete, local-date timezone changes, legacy onboarding, anonymous denial and cross-owner read/write/link isolation. Existing task and calendar regressions remain in `npm.cmd test`.
+- SQL-backed Edge checks use simulated sign-in and real isolated PostgreSQL migrations/RPCs. They exercise routine building, save failure/retry, reorder, Today/detail completion synchronization, future previews, started snapshots, refresh, archive/restore/delete, templates, day-specific hair care, mobile layouts, appearance, sign-out/sign-in, and existing Tasks/Calendar navigation.
+- Passed all 33 automated tests, strict TypeScript and the production build, and Oxlint with zero diagnostics. Browser checks also passed selected-weekday schedules, the mobile builder, widths 320–1440, dark mode, upgrades of old demo stores, saved completion after reload, and independent next-day occurrence generation. Fixed a route interaction so choosing a routine's date does not change the calendar's date focus. The build reports only the existing initial-chunk advisory (approximately 676 kB, 196 kB gzip).
+- Apply only the new routine migration after the earlier migrations that have already succeeded. Run the README Stage 2D checklist with a real account. Hosted routine writes and real cross-device/account sessions still require manual verification.
+
+#### Known limits
+
+- Reminder settings persist; delivery arrives in Stage 5C. Routine-to-habit completion synchronization remains Stage 2E.
+- Future checklists are read-only previews. Today's occurrences are generated when Align loads or the local date rolls over; dates when the app was not opened are not backfilled as historical records. Existing saved historical checklists can be reviewed and updated.
+- Routine schedules follow the account timezone. Saved occurrences retain their original local date and timezone. Unstarted today's checklist can reflect edits; started/skipped/past checklists remain unchanged by definition edits.
+- History currently loads all saved routine occurrences; pagination is deferred until needed for larger datasets. The production build retains the existing initial-chunk size advisory.
 
 ### 2E · Habits and shared completion
 
