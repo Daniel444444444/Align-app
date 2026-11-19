@@ -3,6 +3,7 @@ import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Pr
 import { normalizeTask, type TaskMutation } from './tasks'
 import { normalizeEvent, type CalendarMutation } from './calendar'
 import { summarizeOccurrence, type RoutineData, type RoutineMutation, type RoutineCompletion } from './routines'
+import { normalizeHabit, type HabitData, type HabitMutation, type HabitCheck } from './habits'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -33,7 +34,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611180003_routine_builder.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611180004_habit_tracking.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -75,12 +76,11 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const utcMidnight = Date.parse(`${today}T00:00:00Z`)
   const earliest = new Date(utcMidnight - 86_400_000).toISOString()
   const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
-  const [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories] = await Promise.all([
+  const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories] = await Promise.all([
     client.rpc('task_records'),
     client.rpc('calendar_records'),
     client.rpc('routine_records'),
-    client.from('habits').select('id,title,scheduled_days,target').eq('user_id', userId).order('title'),
-    client.from('habit_logs').select('habit_id,value').eq('user_id', userId).eq('log_date', today),
+    client.rpc('habit_records'),
     client.from('goals').select('id,title,target_date,target_value,current_value,completed_at').eq('user_id', userId).order('created_at'),
     client.from('mood_logs').select('mood').eq('user_id', userId).eq('log_date', today).maybeSingle(),
     client.from('focus_sessions').select('elapsed_seconds,completed_at').eq('user_id', userId).gte('completed_at', earliest).lt('completed_at', latest),
@@ -88,10 +88,10 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
     client.from('categories').select('title').eq('user_id', userId).order('title'),
   ])
-  for (const result of [tasks, events, routines, habits, habitLogs, goals, mood, focus, reminders, projects, categories]) {
+  for (const result of [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories]) {
     if (result.error) throw result.error
   }
-  const values = new Map(habitLogs.data?.map((log) => [log.habit_id, Number(log.value)]))
+  const habitData = normalizeHabitData(habits.data, today)
   return {
     activityDate: today,
     preferences,
@@ -101,7 +101,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     events: (events.data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event, preferences.timezone)),
     routines: normalizeRoutineData(routines.data).occurrences,
     routineDefinitions: normalizeRoutineData(routines.data).definitions,
-    habits: (habits.data ?? []).map((habit) => ({ ...habit, target: Number(habit.target), value: values.get(habit.id) ?? 0 })),
+    habits: habitData.habits, habitLogs: habitData.logs, habitRevisions: habitData.revisions,
     goals: goals.data ?? [],
     mood: mood.data?.mood ?? null,
     focusMinutes: Math.floor((focus.data ?? []).filter((session) =>
@@ -154,8 +154,24 @@ export async function mutateCalendar(mutation: CalendarMutation) {
   return (data ?? []).map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event))
 }
 
-function normalizeRoutineData(data: RoutineData | null): RoutineData {
-  return { definitions: data?.definitions ?? [], occurrences: (data?.occurrences ?? []).map(summarizeOccurrence) }
+function normalizeRoutineData(data: (RoutineData & { habit_data?: HabitData }) | null): RoutineData {
+  return { definitions: data?.definitions ?? [], occurrences: (data?.occurrences ?? []).map(summarizeOccurrence),
+    ...(data?.habit_data ? { habitData: normalizeHabitData(data.habit_data) } : {}) }
+}
+function normalizeHabitData(data: (HabitData & { routine_data?: RoutineData }) | null, today = new Date().toISOString().slice(0, 10)): HabitData {
+  return { habits: (data?.habits ?? []).map(h => normalizeHabit(h, today)), logs: (data?.logs ?? []).map(l => ({ ...l, value: Number(l.value) })),
+    revisions: (data?.revisions ?? []).map(r => ({ ...r, definition: normalizeHabit(r.definition, r.effective_from) })),
+    ...(data?.routine_data ? { routineData: normalizeRoutineData(data.routine_data) } : {}) }
+}
+export async function persistHabit(mutation: HabitMutation): Promise<HabitData> {
+  const { data, error } = await backend().rpc('mutate_habit', { p_action: mutation.action, p_habit: mutation.habit })
+  if (error) throw error
+  return normalizeHabitData(data)
+}
+export async function persistHabitCheck(check: HabitCheck): Promise<HabitData> {
+  const { data, error } = await backend().rpc('check_habit', { p_id: check.habit.id, p_date: check.date, p_value: check.value, p_version: check.version })
+  if (error) throw error
+  return normalizeHabitData(data)
 }
 export async function persistRoutine(mutation: RoutineMutation): Promise<RoutineData> {
   const { data, error } = await backend().rpc('mutate_routine', { p_action: mutation.action, p_routine: mutation.routine })

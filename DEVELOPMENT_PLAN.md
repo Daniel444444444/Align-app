@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2D is implemented and locally verified on November 18, 2026. It awaits hosted setup, manual checks and user approval below. Stage 2E requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2E is implemented and locally verified on November 18, 2026. It awaits hosted setup, manual checks and user approval below. Stage 3A requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -137,15 +137,36 @@
 
 #### Known limits
 
-- Reminder settings persist; delivery arrives in Stage 5C. Routine-to-habit completion synchronization remains Stage 2E.
+- Reminder settings persist; delivery arrives in Stage 5C. Routine-to-habit completion synchronization is implemented in Stage 2E below.
 - Future checklists are read-only previews. Today's occurrences are generated when Align loads or the local date rolls over; dates when the app was not opened are not backfilled as historical records. Existing saved historical checklists can be reviewed and updated.
 - Routine schedules follow the account timezone. Saved occurrences retain their original local date and timezone. Unstarted today's checklist can reflect edits; started/skipped/past checklists remain unchanged by definition edits.
 - History currently loads all saved routine occurrences; pagination is deferred until needed for larger datasets. The production build retains the existing initial-chunk size advisory.
 
 ### 2E · Habits and shared completion
 
-- Add a weekly completion grid for yes/no, numerical, and duration habits with daily, weekly, and custom targets.
-- Calculate consistency and streaks from saved history, including scheduled rest days. Link routine steps to habits and verify that either completion path uses the same daily habit record.
+#### Completed
+
+- Added Goals → Habits with creation/editing, categories, icons/colors, archive/restore and confirmed permanent deletion, search, Monday–Sunday grid navigation and a phone-friendly horizontally scrollable grid.
+- Added yes/no, numerical and duration check-ins, daily and custom weekday schedules, weekly quotas, rest days, check-in history, current/best streaks and weekly/monthly consistency. Today uses the same check-in component and saved habit logs.
+- Weekly quotas count distinct days meeting the amount target. Four successful check-in days meets a four-day weekly goal. Rest days are excluded from daily streak failures; optional rest-day activity can count toward a weekly quota. Partial active weeks cap the quota at available scheduled dates.
+- Added dated rule revisions so editing a target or schedule preserves earlier statistics. Metadata updates immediately; tracking edits start tomorrow or next Monday if either rule is weekly. Pending edits can be replaced. Archive/restore retains dated history.
+- Added routine-step habit selection and transactional shared completion. A linked step meets the date's habit target without adding duplicate logs. Habit edits/check-ins update matching saved routine checklists. Unchecking clears the shared daily value; skip/resume retains progress. Live links are cleared on habit deletion while routine history remains intact. Existing goal/habit relationships are retained for Stage 3.
+- Added `202611180004_habit_tracking.sql` with owner-scoped revision RLS, optimistic versions, profile-row serialization and compatible routine wrappers. Backend and demo use the same daily-log and rule-revision semantics. Old demo numerical habits are inferred from their amounts and keep their saved values.
+
+#### Verification and remaining setup
+
+- Automated checks cover all habit types, four-day weekly quotas, rest-day and open-period streaks, numerical/duration partial progress, monthly statistics, partial active weeks, DST dates, revision history, pending edits, demo shared completion, existing-data migration, rollback, stale writes, canonical routine links, fresh checklists with prior habit completion, archive/restore/delete, goal relationship preservation and account isolation. Existing task/calendar/routine tests remain included.
+- SQL-backed Edge checks use real isolated PostgreSQL migrations/RPCs and simulated sign-in. They cover all types/frequencies, save failure/retry, partial values, routine links in both directions, Today, refresh, editing/archive/restore/delete, weekly grid navigation, mobile layouts, dark appearance, sign-out/sign-in and existing Tasks/Calendar navigation.
+- Passed all 47 automated tests, strict TypeScript and the production build, and Oxlint with zero diagnostics. Browser checks also passed a four-day weekly quota using actual dated check-ins, custom rest-day controls, 320–1440 layouts, mobile check-in dialogs, old demo upgrades, inferred numerical habit types, shared demo completion/undo and reload persistence. Visual checks covered desktop light and phone dark layouts. The build retains an advisory initial chunk of approximately 688 kB (200 kB gzip).
+- Final date-boundary checks ensure archive/restore cannot enable check-ins before a habit's saved start date, and timezone changes retain existing log dates while enforcing the account-local future-date limit. Linking labels distinguish active shared check-ins from independent steps on inactive/unavailable habit dates. Seeded/legacy demo records receive saved versions so their edit forms behave consistently.
+- Apply only the new habit migration after earlier successful migrations, then run the README Stage 2E checklist with your real account. Hosted Supabase writes and real cross-account/device sessions remain manual verification. Stage 3A has not started.
+
+#### Known limits and semantics
+
+- One value is stored per habit/date. Weekly frequency means distinct successful check-in days, not multiple separately counted sessions on the same day. Duration habits use minutes; amount check-ins set the day's total rather than adding to it.
+- Linked routine completion records that the habit's full date-specific target was met. Unchecking any linked step clears that value for every link on that date, including an amount entered manually. This is disclosed in the builder/checklist. Archived/deleted habits do not receive new shared writes for inactive dates.
+- Weekly/monthly consistency uses actual logs and effective rules. Boundary weeks are weighted by their scheduled dates; open weekly goals show progress toward their full quota. Streaks use scheduled check-ins or successful weeks according to the current frequency, with no reset for an unfinished current day/week.
+- History currently loads all logs/revisions and saved routine occurrences; pagination remains future work. Reminder delivery remains Stage 5C. The production build retains its initial-chunk advisory.
 
 ## Stage 3 · Goals, connections, and analytics
 

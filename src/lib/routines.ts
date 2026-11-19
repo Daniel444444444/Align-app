@@ -1,11 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { Routine, RoutineOccurrence, RoutineStep } from './model'
+import type { HabitData } from './habits'
 
 export const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const allDays = [0, 1, 2, 3, 4, 5, 6]
 export const routineColors = ['violet', 'mint', 'peach', 'blue', 'rose', 'cyan']
 export const routineIcons = ['sun', 'moon', 'sparkles', 'droplets', 'book', 'dumbbell', 'reset']
-export interface RoutineData { definitions: Routine[]; occurrences: RoutineOccurrence[] }
+export interface RoutineData { definitions: Routine[]; occurrences: RoutineOccurrence[]; habitData?: HabitData }
 export interface RoutineMutation { action: 'save' | 'archive' | 'restore' | 'delete'; routine: Routine }
 export interface RoutineCompletion { occurrence: RoutineOccurrence; action: 'step' | 'complete' | 'skip' | 'reopen'; stepId?: string; completed?: boolean }
 export interface RoutineActions {

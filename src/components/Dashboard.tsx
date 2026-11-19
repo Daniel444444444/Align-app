@@ -10,10 +10,14 @@ import { Empty, IconTile, Progress } from './ui'
 import { addDays, eventColor, expandEvents } from '../lib/calendar'
 import type { RoutineActions } from '../lib/routines'
 import { RoutineChecklist } from './RoutineChecklist'
+import type { HabitActions } from '../lib/habits'
+import { HabitCheckIn } from './HabitCheckIn'
 
 export type Section = 'Today' | 'Plan' | 'Goals' | 'Wellness' | 'AI'
 
 interface DashboardProps {
+  habitActions: HabitActions
+  openHabits: () => void
   routineActions: RoutineActions
   openRoutine: (id?: string, date?: string) => void
   workspace: Workspace
@@ -74,7 +78,7 @@ function Metric({ label, value, total, tone, icon }: {
   )
 }
 
-export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask, routineActions, openRoutine }: DashboardProps) {
+export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask, routineActions, openRoutine, habitActions, openHabits }: DashboardProps) {
   const { today, tasks, habits, routines } = todayRecords(workspace, now)
   const events = expandEvents(workspace.events, today, addDays(today, 1), workspace.preferences.timezone)
   const { name, timezone } = workspace.preferences
@@ -83,7 +87,7 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask,
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', timeZone: timezone }).format(now)
   const tasksDone = tasks.filter((task) => task.completed_at).length
   const routinesDone = routines.filter((routine) => routine.completed_at).length
-  const habitsDone = habits.filter((habit) => habit.value >= habit.target).length
+  const habitsDone = habits.filter((habit) => habit.complete).length
   const complete = tasksDone + routinesDone + habitsDone
   const total = tasks.length + routines.length + habits.length
   const percent = total ? Math.round(100 * complete / total) : 0
@@ -158,15 +162,15 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask,
           <div className="panel-heading"><IconTile icon={Repeat2} tone="mint" /><h2>Daily routines</h2><button className="text-button" onClick={() => openRoutine()}>All routines <ChevronRight size={15} /></button></div>
           {routines.length ? <ul className="record-list">{routines.map((routine) => <li className="dashboard-routine" key={routine.id}>
             <button className="text-button routine-open" onClick={() => openRoutine(routine.routine_id, today)}>{routine.title}<ChevronRight size={15} /></button>
-            <RoutineChecklist occurrence={routine} actions={routineActions} compact />
+            <RoutineChecklist occurrence={routine} actions={routineActions} habits={workspace.habits} revisions={workspace.habitRevisions} compact />
           </li>)}</ul> : <Empty>No routine occurrences scheduled for today.</Empty>}
         </section>
 
         <section className="card panel">
-          <div className="panel-heading"><IconTile icon={Flag} tone="peach" /><h2>Scheduled habits</h2></div>
-          {habits.length ? <ul className="record-list">{habits.map((habit) => <li className="summary-row" key={habit.id}>
-            <span>{habit.title}</span>
-            {habit.value >= habit.target ? <small className="done-label"><Check size={14} /> Done</small> : <small>{habit.value} / {habit.target}</small>}
+          <div className="panel-heading"><IconTile icon={Flag} tone="peach" /><h2>Scheduled habits</h2><button className="text-button" onClick={openHabits}>All habits <ChevronRight size={15} /></button></div>
+          {habits.length ? <ul className="record-list">{habits.map((habit) => <li className="dashboard-habit" key={habit.id}>
+            <strong>{habit.title}</strong>
+            <HabitCheckIn habit={habit} date={today} today={today} logs={workspace.habitLogs} revisions={workspace.habitRevisions} actions={habitActions} />
           </li>)}</ul> : <Empty>No habits scheduled for today.</Empty>}
         </section>
 

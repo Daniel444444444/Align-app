@@ -11,10 +11,12 @@ import { normalizeTask, type TaskActions } from '../lib/tasks'
 import { Empty, IconTile, Modal, Wordmark } from './ui'
 import { addDays, type CalendarMutation } from '../lib/calendar'
 import type { RoutineActions } from '../lib/routines'
+import type { HabitActions } from '../lib/habits'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
 const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ default: module.RoutinesScreen })))
+const HabitsScreen = lazy(() => import('./Habits').then((module) => ({ default: module.HabitsScreen })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -36,6 +38,7 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  habitActions: HabitActions
   routineActions: RoutineActions
   changeCalendar: (mutation: CalendarMutation) => Promise<void>
   taskActions: TaskActions
@@ -85,7 +88,7 @@ export function Shell(props: ShellProps) {
   const [planView, setPlanView] = useState<PlanView>('Today')
   const [planReset, setPlanReset] = useState(0)
   const [planTab, setPlanTab] = useState<'tasks' | 'calendar'>(() => window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-  const [goalsTab, setGoalsTab] = useState<'goals' | 'routines'>(() => window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+  const [goalsTab, setGoalsTab] = useState<'goals' | 'routines' | 'habits'>(() => window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
   const [routineFocus, setRoutineFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
   const [routineDate, setRoutineDate] = useState(() => calendarHashDate())
   const [calendarFocus, setCalendarFocus] = useState(() => (window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined) ?? dateKey(now, workspace.preferences.timezone))
@@ -99,7 +102,7 @@ export function Shell(props: ShellProps) {
     function change() {
       setSection(currentSection())
       setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-      setGoalsTab(window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+      setGoalsTab(window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
       setRoutineFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
       setRoutineDate(calendarHashDate())
       const calendarDate = window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined
@@ -198,12 +201,16 @@ export function Shell(props: ShellProps) {
         {section === 'Goals' && <div className="plan-switch" role="group" aria-label="Goals section">
           <button aria-pressed={goalsTab === 'goals'} className={goalsTab === 'goals' ? 'active' : ''} onClick={() => { setGoalsTab('goals'); window.location.hash = 'goals' }}>Goals</button>
           <button aria-pressed={goalsTab === 'routines'} className={goalsTab === 'routines' ? 'active' : ''} onClick={() => openRoutine()}>Routines</button>
+          <button aria-pressed={goalsTab === 'habits'} className={goalsTab === 'habits' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/habits' }}>Habits</button>
         </div>}
-        {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} />
+        {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} />
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
                 selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />}
+          </Suspense>
+          : section === 'Goals' && goalsTab === 'habits' ? <Suspense fallback={<p className="muted" role="status">Loading habits…</p>}>
+            <HabitsScreen workspace={workspace} now={now} actions={props.habitActions} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
             <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} />

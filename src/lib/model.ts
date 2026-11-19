@@ -1,3 +1,5 @@
+import { habitDay, weekProgress } from './habits'
+
 export type Theme = 'system' | 'light' | 'dark'
 export type Priority = 'High' | 'Medium' | 'Low'
 
@@ -126,7 +128,19 @@ export interface Habit {
   scheduled_days: number[]
   target: number
   value: number
+  category: string
+  icon: string
+  color: string
+  kind: 'boolean' | 'number' | 'duration'
+  unit: string | null
+  frequency: 'daily' | 'weekly' | 'custom'
+  sessions_per_week: number | null
+  archived_at: string | null
+  starts_on: string
+  version: number
 }
+export interface HabitLog { habit_id: string; log_date: string; value: number; version: number }
+export interface HabitRevision { habit_id: string; effective_from: string; definition: Habit }
 
 export interface Goal {
   id: string
@@ -147,6 +161,8 @@ export interface Workspace {
   routines: RoutineOccurrence[]
   routineDefinitions: Routine[]
   habits: Habit[]
+  habitLogs: HabitLog[]
+  habitRevisions: HabitRevision[]
   goals: Goal[]
   mood: number | null
   focusMinutes: number
@@ -184,9 +200,13 @@ export function eventTime(value: string, timezone: string) {
 export function todayRecords(workspace: Workspace, now: Date) {
   const { timezone } = workspace.preferences
   const today = dateKey(now, timezone)
-  const day = new Date(`${today}T00:00:00Z`).getUTCDay()
   const tasks = workspace.tasks.filter((task) => task.due_date === today && !task.archived_at)
-  const habits = workspace.habits.filter((habit) => habit.scheduled_days.includes(day))
+  const habits = workspace.habits.flatMap(habit => {
+    const day = habitDay(habit, today, workspace.habitLogs, workspace.habitRevisions)
+    if (habit.archived_at || !day.scheduled) return []
+    const complete = day.rule?.frequency === 'weekly' ? weekProgress(habit, today, workspace.habitLogs, workspace.habitRevisions, today).complete : day.complete
+    return [{ ...habit, value: day.value, complete }]
+  })
   const routines = workspace.routines.filter((routine) => routine.occurrence_date === today &&
     !workspace.routineDefinitions.find(definition => definition.id === routine.routine_id)?.archived_at)
   return { today, tasks, habits, routines }

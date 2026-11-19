@@ -9,9 +9,10 @@ import { dateKey, type Onboarding, type Preferences, type Priority, type Project
 import { nextOccurrence, normalizeTask, type TaskMutation, type TaskActions } from './lib/tasks'
 import { type CalendarMutation } from './lib/calendar'
 import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type RoutineActions, type RoutineData } from './lib/routines'
+import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabits, type HabitActions, type HabitData } from './lib/habits'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject,
-  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion,
+  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck,
 } from './lib/supabase'
 
 function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) {
@@ -202,7 +203,38 @@ function WorkspaceScreen({ initial, session, account }: {
   }
   function updateRoutineData(data: RoutineData) {
     update(current => ({ ...current, routineDefinitions: data.definitions, routines: data.occurrences,
+      ...(data.habitData ? { habits: data.habitData.habits, habitLogs: data.habitData.logs, habitRevisions: data.habitData.revisions } : {}),
       categories: [...new Set([...current.categories, ...data.definitions.map(item => item.category).filter(Boolean)])] }))
+  }
+  function currentHabitData(): HabitData { return { habits: workspace.habits, logs: workspace.habitLogs, revisions: workspace.habitRevisions } }
+  function currentRoutineData(): RoutineData { return { definitions: workspace.routineDefinitions, occurrences: workspace.routines } }
+  function updateHabitData(data: HabitData) {
+    update(current => ({ ...current, habits: data.habits, habitLogs: data.logs, habitRevisions: data.revisions,
+      ...(data.routineData ? { routines: data.routineData.occurrences, routineDefinitions: data.routineData.definitions } : {}),
+      categories: [...new Set([...current.categories, ...data.habits.map(h => h.category).filter(Boolean)])] }))
+  }
+  const habitActions: HabitActions = {
+    save: async mutation => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        if (userId) updateHabitData(await persistHabit(mutation))
+        else {
+          const data = applyDemoHabit(currentHabitData(), mutation, today)
+          const definitions = workspace.routineDefinitions.map(r => ({ ...r, steps: r.steps.map(s => mutation.action === 'delete' && s.habit_id === mutation.habit.id ? { ...s, habit_id: null } : s) }))
+          updateHabitData({ ...data, routineData: { definitions, occurrences: reconcileDemoHabits(data, workspace.routines) } })
+        }
+        setStatus(mutation.action === 'delete' ? 'Habit and history deleted' : 'Habit saved')
+      } finally { mutationLock.current = false }
+    },
+    check: async check => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        updateHabitData(userId ? await persistHabitCheck(check) : syncDemoHabit(currentHabitData(), currentRoutineData(), check, today, new Date().toISOString()))
+        setStatus('Habit check-in saved')
+      } finally { mutationLock.current = false }
+    },
   }
   const routineActions: RoutineActions = {
     save: async mutation => {
@@ -210,7 +242,11 @@ function WorkspaceScreen({ initial, session, account }: {
       mutationLock.current = true
       try {
         const data = { definitions: workspace.routineDefinitions, occurrences: workspace.routines }
-        updateRoutineData(userId ? await persistRoutine(mutation) : applyDemoRoutine(data, mutation, today, preferences.timezone))
+        if (userId) updateRoutineData(await persistRoutine(mutation))
+        else {
+          const next = applyDemoRoutine(data, mutation, today, preferences.timezone)
+          updateRoutineData({ ...next, occurrences: reconcileDemoHabits(currentHabitData(), next.occurrences) })
+        }
         setStatus(mutation.action === 'delete' ? 'Routine and history deleted' : 'Routine saved')
       } finally { mutationLock.current = false }
     },
@@ -218,8 +254,12 @@ function WorkspaceScreen({ initial, session, account }: {
       if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
       mutationLock.current = true
       try {
-        updateRoutineData(userId ? await persistRoutineCompletion(mutation) : applyDemoCompletion(
-          { definitions: workspace.routineDefinitions, occurrences: workspace.routines }, mutation, new Date().toISOString(), preferences.timezone))
+        if (userId) updateRoutineData(await persistRoutineCompletion(mutation))
+        else {
+          const timestamp = new Date().toISOString()
+          const next = applyDemoCompletion(currentRoutineData(), mutation, timestamp, preferences.timezone)
+          updateHabitData(syncDemoRoutineHabits(currentHabitData(), next, mutation, today, timestamp))
+        }
         setStatus('Checklist updated')
       } finally { mutationLock.current = false }
     },
@@ -266,6 +306,7 @@ function WorkspaceScreen({ initial, session, account }: {
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
     taskActions={taskActions}
     routineActions={routineActions}
+    habitActions={habitActions}
     changeCalendar={changeCalendar}
     pendingTask={pendingTask} failure={failure} status={status} toggle={(task) => void toggle(task)} add={add}
     updatePreferences={savePreferences} account={() => {

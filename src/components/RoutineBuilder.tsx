@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import type { Routine, RoutineStep } from '../lib/model'
+import type { Habit, Routine, RoutineStep } from '../lib/model'
 import { allDays, newStep, routineColors, routineIcons, weekdays, type RoutineActions } from '../lib/routines'
 import { errorMessage } from '../lib/supabase'
 import { Modal } from './ui'
@@ -10,7 +10,7 @@ export function DayPicker({ label, value, change }: { label: string; value: numb
     <input type="checkbox" checked={value.includes(index)} onChange={event => change(event.target.checked ? [...value, index].sort() : value.filter(item => item !== index))} />{day}
   </label>)}</div></fieldset>
 }
-export function RoutineBuilder({ initial, categories, actions, close, saved }: { initial: Routine; categories: string[]; actions: RoutineActions; close: () => void; saved: () => void }) {
+export function RoutineBuilder({ initial, categories, habits, actions, close, saved }: { initial: Routine; categories: string[]; habits: Habit[]; actions: RoutineActions; close: () => void; saved: () => void }) {
   const [routine, setRoutine] = useState(() => structuredClone(initial))
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -71,6 +71,11 @@ export function RoutineBuilder({ initial, categories, actions, close, saved }: {
           <label className="field">Step {index + 1} name<input required maxLength={160} value={step.title} onChange={event => stepChange(step.id, { title: event.target.value })} /></label>
           <label className="field">Step {index + 1} instructions<textarea rows={2} maxLength={4000} value={step.instructions} onChange={event => stepChange(step.id, { instructions: event.target.value })} /></label>
           <label className="field">Step {index + 1} minutes<input type="number" min={1} max={1440} value={step.estimated_minutes ?? ''} onChange={event => stepChange(step.id, { estimated_minutes: event.target.value ? Number(event.target.value) : null })} /></label>
+          <div className="field"><label htmlFor={fieldId + step.id}>Step {index + 1} linked habit</label><select id={fieldId + step.id} value={step.habit_id ?? ''} onChange={event => stepChange(step.id, { habit_id: event.target.value || null })}>
+            <option value="">No linked habit</option>{habits.filter(h => !h.archived_at || h.id === step.habit_id).map(h => <option key={h.id} value={h.id}>{h.title}{h.archived_at ? ' (archived)' : ''}</option>)}
+            {step.habit_id && !habits.some(h => h.id === step.habit_id) && <option value={step.habit_id}>Unavailable habit</option>}
+          </select></div>
+          {step.habit_id && <p className="calendar-hint">Checking this step meets the linked habit’s target for that date. Unchecking clears its daily value. All linked checklists share that same habit log.</p>}
           <DayPicker label={`Step ${index + 1} days`} value={step.scheduled_days} change={days => stepChange(step.id, { scheduled_days: days })} />
         </section>)}</div>
         <fieldset className="reminder-options"><legend>Reminders</legend>{[[0, 'At preferred time'], [5, '5 min before'], [15, '15 min before'], [30, '30 min before']].map(([minutes, label]) =>

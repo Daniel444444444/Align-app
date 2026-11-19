@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import type { RoutineOccurrence } from '../lib/model'
+import type { Habit, HabitRevision, RoutineOccurrence, RoutineStepLog } from '../lib/model'
 import type { RoutineActions, RoutineCompletion } from '../lib/routines'
 import { errorMessage } from '../lib/supabase'
 import { Progress } from './ui'
+import { habitRule } from '../lib/habits'
 
-export function RoutineChecklist({ occurrence, actions, preview = false, compact = false }: {
-  occurrence: RoutineOccurrence; actions: RoutineActions; preview?: boolean; compact?: boolean;
+export function RoutineChecklist({ occurrence, actions, habits, revisions, preview = false, compact = false }: {
+  occurrence: RoutineOccurrence; actions: RoutineActions; habits: Habit[]; revisions: HabitRevision[]; preview?: boolean; compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -16,6 +17,12 @@ export function RoutineChecklist({ occurrence, actions, preview = false, compact
     catch (error) { setFailure(errorMessage(error)) } finally { setBusy(false) }
   }
   const percent = occurrence.totalSteps ? Math.round(100 * occurrence.doneSteps / occurrence.totalSteps) : 0
+  function linkLabel(step: RoutineStepLog) {
+    const habit = habits.find(h => h.id === step.habit_id)
+    const rule = habit ? habitRule(habit, occurrence.occurrence_date, revisions) : null
+    if (!habit || !rule || rule.archived_at) return `${habit?.title ?? 'Unavailable habit'} · independent checklist step on this date`
+    return `${habit.title} · shared daily check-in${compact ? '' : '. Checking meets the target; unchecking clears its value.'}`
+  }
   return <div className="routine-checklist" aria-busy={busy}>
     <div className="routine-progress-label"><span>{occurrence.skipped_at ? 'Skipped' : `${occurrence.doneSteps} of ${occurrence.totalSteps} steps`}</span><strong>{percent}%</strong></div>
     <Progress value={occurrence.doneSteps} total={occurrence.totalSteps} label={`${occurrence.title} completion`} />
@@ -26,6 +33,7 @@ export function RoutineChecklist({ occurrence, actions, preview = false, compact
       <div className="record-copy"><span className={step.completed_at ? 'completed-title' : ''}>{step.title}</span>
         {!compact && step.instructions && <small className="routine-instructions">{step.instructions}</small>}
         {step.estimated_minutes && <small>{step.estimated_minutes} min</small>}</div>
+      {step.habit_id && <small className="routine-habit-link">{linkLabel(step)}</small>}
     </li>)}</ul>
     {!occurrence.steps.length && <p className="muted">No steps in this checklist. Edit the routine to add them.</p>}
     {!preview && <div className="routine-actions">

@@ -1,8 +1,8 @@
 # Align
 
-Align includes Supabase accounts, onboarding, task/project management, the calendar with task time blocks, and Stage 2D routine building with dated recurring checklists.
+Align includes Supabase accounts, onboarding, task/project management, the calendar with task time blocks, routines with dated checklists, and Stage 2E habit tracking with shared routine completion.
 
-If your calendar already works, continue with [Stage 2D](#enable-stage-2d-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
+If your routines already work, continue with [Stage 2E](#enable-stage-2e-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
 
 ## Run it on your computer
 
@@ -21,12 +21,37 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611180003_routine_builder.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611180004_habit_tracking.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
 
 Run `npm.cmd run build` to check TypeScript and create a production bundle in `dist`. Run `npm.cmd test` for the isolated PostgreSQL regression tests. These commands check the code on this computer.
+
+## Enable Stage 2E in your existing Supabase project
+
+If the routine setup succeeded, run only this new habit migration. It is a different file from the earlier routine and calendar queries:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611180004_habit_tracking.sql"
+```
+
+In Notepad, press **Ctrl+A**, then **Ctrl+C**. Open the same Supabase project → **SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. Supabase may ask for confirmation because the migration changes the schema and defines delete functions. This exact file adds the habit foundation and preserves existing records during setup. Expect **Success. No rows returned.** If an `ERROR:` appears, stop and keep its full text. Do not repeat earlier successful queries. Skip this file if it already succeeded.
+
+Restart Align: press **Ctrl+C** in the PowerShell window running the app (answer **Y** if asked), then run `npm.cmd run dev`. Keep that window open and open the printed address. Sign in and choose **Goals → Habits**.
+
+## Manually verify Stage 2E
+
+1. Create a yes/no habit. Mark it complete, refresh, then undo it. The grid and history should match your saved check-in.
+2. Create a numerical habit with a target of 8 glasses. Save 7, then 8. Only 8 meets the target. Create a duration habit with a target of 15 minutes and test 10, then 15.
+3. Create a Weekly habit with a target of 4 days. Each day counts once when its amount target is met. Four successful dates meets the weekly goal; every day is not required. The first or otherwise partial active week is capped at available scheduled days.
+4. Use Custom frequency and select only your preferred weekdays. Unchecked days are rest days and do not break the daily streak. Try previous/next week and This week. On your phone, swipe the grid sideways to see every day.
+5. Open Goals → Routines, edit an unstarted routine and choose an existing habit under a step's Linked habit field. Save and complete that step. The habit should reach its date-specific target. Completing another linked step should keep one habit log, rather than add to the value.
+6. Change the habit check-in from the Habits screen or Today. Linked saved routine steps should update immediately. Unchecking a linked step clears the shared value for that date. If today's routine was already started before adding the link, use a future date's checklist; started snapshots keep their original links.
+7. Edit a habit's target or schedule and read the effective-date notice. Tracking changes start tomorrow, or next Monday if either rule is weekly. Past statistics should keep their previous targets. Archive/restore a habit and verify its history remains. Delete only a test habit after reviewing the history warning.
+8. Sign out and back in. Verify habit values and routine progress persist. Use another account in a different browser profile to verify it sees only its own records.
+
+Weekly targets count separate completed days, not multiple separately counted sessions on one day. Check-ins set the day's total. Monthly consistency includes weighted contributions from weeks crossing the month boundary. Current daily/weekly streaks are not reset while the current day/week remains open. Existing goal-link relationships are ready for Stage 3; the goal builder has not started.
 
 ## Enable Stage 2D in your existing Supabase project
 
@@ -50,7 +75,7 @@ Restart Align: in the PowerShell window running the app, press **Ctrl+C** (answe
 6. Duplicate a routine and verify its progress is independent. Archive it, find it with Show archived, then restore it. Delete a test routine only after reviewing the permanent-history warning.
 7. Sign out and back in. Your routines and saved completion history should remain. Try a narrow window/phone and another account in a separate browser profile; that account should show only its own data.
 
-Schedules use your account timezone. A saved occurrence keeps its local date and timezone when preferences change. Today's checklists are generated when you load Align; unrecorded past dates are not backfilled. Reminders save their timing now; notification delivery arrives in Stage 5C. Habit links are prepared for Stage 2E.
+Schedules use your account timezone. A saved occurrence keeps its local date and timezone when preferences change. Today's checklists are generated when you load Align; unrecorded past dates are not backfilled. Reminders save their timing now; notification delivery arrives in Stage 5C. Habit links are implemented in Stage 2E above.
 
 The Stage 2D review requires no additional SQL migration. If `202611180003_routine_builder.sql` already succeeded, refresh Align and continue testing. Saved dates that become future dates after a timezone change remain read-only until their scheduled date.
 
@@ -119,4 +144,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 2E adds habits and shared routine/habit completion after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.
+Stage 3A adds goal building after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.

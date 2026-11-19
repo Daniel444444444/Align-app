@@ -2,6 +2,7 @@ import { dateKey, defaultPreferences, type Workspace } from './model'
 import { normalizeTask } from './tasks'
 import { normalizeEvent } from './calendar'
 import { allDays, ensureDemoDay, fromTemplate, newRoutine, newStep, snapshot, summarizeOccurrence } from './routines'
+import { normalizeHabit, reconcileDemoHabits } from './habits'
 
 const demoKey = 'align:demo:workspace:v1'
 
@@ -18,11 +19,16 @@ function demoWorkspace(now: Date): Workspace {
     date.setHours(hour, minute, 0, 0)
     return date.toISOString()
   }
-  const routineDefinitions = [fromTemplate('morning', today), fromTemplate('night', today)]
+  const routineDefinitions = [fromTemplate('morning', today), fromTemplate('night', today)].map(routine => ({ ...routine, version: 1 }))
   routineDefinitions[0].title = 'Morning reset'
   routineDefinitions[1].title = 'Evening wind-down'
   const routines = routineDefinitions.map(routine => snapshot(routine, today, timezone))
   routines[0] = summarizeOccurrence({ ...routines[0], started_at: time(8), completed_at: time(8), steps: routines[0].steps.map(step => ({ ...step, completed_at: time(8) })) })
+  const habits = [
+    { id: 'demo-habit-1', title: 'Drink 2 L of water', kind: 'number' as const, unit: 'L', target: 2, value: 2 },
+    { id: 'demo-habit-2', title: 'Read 10 pages', kind: 'number' as const, unit: 'pages', target: 10, value: 0 },
+    { id: 'demo-habit-3', title: 'Get outside', target: 1, value: 1 },
+  ].map(habit => normalizeHabit({ ...habit, version: 1 }, today))
   return {
     activityDate: today,
     preferences: {
@@ -46,11 +52,8 @@ function demoWorkspace(now: Date): Workspace {
       { id: 'demo-event-3', title: 'Afternoon walk', category: 'Personal', starts_at: time(16), ends_at: time(16, 30) },
     ].map((event) => normalizeEvent(event, timezone)),
     routines, routineDefinitions,
-    habits: [
-      { id: 'demo-habit-1', title: 'Drink 2 L of water', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 2, value: 2 },
-      { id: 'demo-habit-2', title: 'Read 10 pages', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 10, value: 0 },
-      { id: 'demo-habit-3', title: 'Get outside', scheduled_days: [0, 1, 2, 3, 4, 5, 6], target: 1, value: 1 },
-    ],
+    habits, habitLogs: habits.filter(h => h.value).map(h => ({ habit_id: h.id, log_date: today, value: h.value, version: 1 })),
+    habitRevisions: habits.map(h => ({ habit_id: h.id, effective_from: today, definition: structuredClone(h) })),
     goals: [
       { id: 'demo-goal-1', title: 'Read 10 books this semester', target_date: dayOffset(56), target_value: 10, current_value: 6, completed_at: null },
     ],
@@ -75,8 +78,11 @@ export function loadDemo(now: Date) {
       workspace.projects ??= []
       workspace.categories ??= [...new Set(workspace.tasks.map((task) => task.category).filter(Boolean))]
       const today = dateKey(now, workspace.preferences.timezone)
+      workspace.habits = workspace.habits.map(habit => normalizeHabit({ ...habit, version: habit.version ?? 1 }, workspace.activityDate))
+      workspace.habitLogs ??= workspace.habits.filter(h => h.value).map(h => ({ habit_id: h.id, log_date: workspace.activityDate, value: h.value, version: 1 }))
+      workspace.habitRevisions ??= workspace.habits.map(h => ({ habit_id: h.id, effective_from: h.starts_on, definition: structuredClone(h) }))
       workspace.routineDefinitions ??= workspace.routines.map(legacy => ({ ...newRoutine(legacy.occurrence_date),
-        id: legacy.routine_id ?? legacy.id, title: legacy.title,
+        id: legacy.routine_id ?? legacy.id, title: legacy.title, version: 1,
         steps: Array.from({ length: legacy.totalSteps }, (_, position) => ({ ...newStep(), title: `Step ${position + 1}`, position, scheduled_days: [...allDays] })) }))
       workspace.routines = workspace.routines.map(legacy => {
         if (legacy.steps) return summarizeOccurrence(legacy)
@@ -86,7 +92,7 @@ export function loadDemo(now: Date) {
           steps: occurrence.steps.map((step, index) => ({ ...step, completed_at: index < legacy.doneSteps ? legacy.completed_at ?? now.toISOString() : null })) })
       })
       const routineData = ensureDemoDay({ definitions: workspace.routineDefinitions, occurrences: workspace.routines }, today, workspace.preferences.timezone)
-      workspace.routines = routineData.occurrences
+      workspace.routines = reconcileDemoHabits({ habits: workspace.habits, logs: workspace.habitLogs, revisions: workspace.habitRevisions }, routineData.occurrences)
       if (workspace.activityDate === today) return workspace
       return saveDemo({
         ...workspace, activityDate: today,

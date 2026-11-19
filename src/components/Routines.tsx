@@ -80,7 +80,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
             : 'Preview · future checklists can change when you edit the routine. Complete them on their scheduled date.'}</p>}
           {existing && existing.definition.version !== selected.version && <p className="calendar-hint">This checklist keeps its saved steps from an earlier routine version.</p>}
           {existing && existing.timezone !== workspace.preferences.timezone && <p className="calendar-hint">This date was saved in {existing.timezone}. Timezone changes do not move saved checklist dates.</p>}
-          <RoutineChecklist key={occurrence.routine_id + date} occurrence={occurrence} actions={actions} preview={preview} />
+          <RoutineChecklist key={occurrence.routine_id + date} occurrence={occurrence} actions={actions} habits={workspace.habits} revisions={workspace.habitRevisions} preview={preview} />
         </> : <Empty>{date < today ? 'No saved checklist for this date. Past checklists are not created retroactively.' : 'This routine is not scheduled for this date.'}</Empty>}
       </section><aside className="card panel"><h2>Completion history</h2>
         {history.length ? <ul className="routine-history">{history.map(item => <li key={item.id}><button onClick={() => open(selected.id, item.occurrence_date)}>
@@ -102,7 +102,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
         </article>
       })}</div> : <section className="card panel"><Empty>{query || category ? 'No routines match these filters.' : archived ? 'No archived routines.' : 'No routines yet. Create your own or start with a template.'}</Empty></section>}
     </>}
-    {builder && <RoutineBuilder initial={builder} categories={workspace.categories} actions={actions} close={() => setBuilder(null)}
+    {builder && <RoutineBuilder initial={builder} categories={workspace.categories} habits={workspace.habits} actions={actions} close={() => setBuilder(null)}
       saved={() => { if (!builder.version) { setArchived(false); setQuery(''); setCategory('') } }} />}
     {templates && <Modal title="Starter templates" close={() => setTemplates(false)}><p className="muted">Choose a starting point, then edit it before saving. Templates do not contain completion records.</p>
       <div className="routine-template-list">{routineTemplates.map(template => <button className="button secondary" key={template.key} onClick={() => { setTemplates(false); setBuilder(fromTemplate(template.key, today)) }}><strong>{template.title}</strong><small>{template.description}</small></button>)}</div>
