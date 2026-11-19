@@ -35,6 +35,7 @@
 /* Routine definitions and dated checklists share the existing card system. */
 .routine-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); gap: 20px; }
 .routine-actions, .routine-detail-toolbar, .routine-library-controls, .routine-date-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.project-detail .panel-heading { flex-wrap: wrap; }
 .routine-detail-toolbar { justify-content: space-between; margin: 0 0 20px; }
 .routine-library-controls { margin: 0 0 22px; }
 .routine-library-controls input { flex: 1; min-width: 160px; }

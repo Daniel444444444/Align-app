@@ -105,6 +105,7 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
   const [sort, setSort] = useState('Due date')
   const [editor, setEditor] = useState<Task | null>(null)
   const [projectEditor, setProjectEditor] = useState<Project | null>(null)
+  const [deletingProject, setDeletingProject] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState<Task | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -155,7 +156,8 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
       <div className="task-main">
         {project && <section className="card panel project-detail">
           <div className="panel-heading"><button className="text-button" onClick={() => setProjectId(null)}><ArrowLeft size={15} /> All projects</button>
-            <button className="text-button" onClick={() => setProjectEditor(project)}><Pencil size={14} /> Edit project</button></div>
+            <div className="routine-actions"><button className="text-button" onClick={() => setProjectEditor(project)}><Pencil size={14} /> Edit project</button>
+              <button className="text-button" onClick={() => { setFailure(''); setDeletingProject(project) }}><Trash2 size={14} /> Delete project</button></div></div>
           {project.notes && <p className="project-notes">{project.notes}</p>}
           <p className="project-progress">{done} of {activeProjectTasks.length} tasks complete{project.due_date && ` · Due ${displayDate(project.due_date)}`}</p>
           <Progress value={done} total={activeProjectTasks.length} label="Project progress" />
@@ -220,6 +222,15 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
       {failure && <p className="form-error" role="alert">{failure}</p>}
       <div className="form-actions"><button className="button secondary" disabled={busy} onClick={() => setDeleting(null)}>Keep task</button>
         <button className="button danger-button" disabled={busy} onClick={() => void act(async () => { await actions.remove(deleting); setDeleting(null) })}>Delete task</button></div>
+    </Modal>}
+    {deletingProject && <Modal title="Delete project and all its tasks?" close={() => { if (!busy) setDeletingProject(null) }}>
+      <p className="muted">Permanently delete “{deletingProject.title}” and every task in this project, including completed and archived tasks, plus their subtasks? This cannot be undone.</p>
+      <p className="calendar-hint">Linked calendar events stay on your calendar without their task links. Other projects and their tasks are kept.</p>
+      {failure && <p className="form-error" role="alert">{failure}</p>}
+      <div className="form-actions"><button className="button secondary" disabled={busy} onClick={() => setDeletingProject(null)}>Keep project</button>
+        <button className="button danger-button" disabled={busy} onClick={() => void act(async () => {
+          await actions.removeProject(deletingProject); setDeletingProject(null); setProjectId(null); selectView('All Tasks'); setQuery(''); setCategory(''); setPriority('')
+        })}>{busy ? 'Deleting…' : 'Delete project and all tasks'}</button></div>
     </Modal>}
   </>
 }

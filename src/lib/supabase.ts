@@ -145,6 +145,16 @@ export async function persistProject(project: Project): Promise<Project> {
   return data as Project
 }
 
+export async function deleteProject(project: Project): Promise<Pick<Workspace, 'projects' | 'tasks' | 'events' | 'reminders'>> {
+  const { data, error } = await backend().rpc('delete_project', { p_id: project.id, p_version: project.version })
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') throw new Error('Project deletion needs the new database update: apply 202611190001_project_deletion.sql once, then refresh.')
+    throw error
+  }
+  return { projects: data.projects, tasks: data.tasks.map(normalizeTask),
+    events: data.events.map((event: Parameters<typeof normalizeEvent>[0]) => normalizeEvent(event)), reminders: data.reminders }
+}
+
 export async function mutateCalendar(mutation: CalendarMutation) {
   const { data, error } = await backend().rpc('mutate_calendar', {
     p_action: mutation.action, p_event: mutation.event, p_scope: mutation.scope,

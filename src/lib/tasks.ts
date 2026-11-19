@@ -66,4 +66,5 @@ export interface TaskActions {
   remove: (task: Task) => Promise<void>
   step: (task: Task, step: TaskStep) => Promise<void>
   saveProject: (project: import('./model').Project) => Promise<void>
+  removeProject: (project: import('./model').Project) => Promise<void>
 }

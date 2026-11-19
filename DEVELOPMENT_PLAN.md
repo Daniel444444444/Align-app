@@ -83,6 +83,13 @@
 - Project detail selection and filters reset after a full refresh. Saved tasks, subtasks, project assignments, notes, completion and recurrence records persist.
 - The full dependency audit on November 18 reported zero vulnerabilities. Vite's initial bundle size advisory remains at approximately 502 kB.
 
+#### Project deletion follow-up · November 19
+
+- Added Delete project beside Edit project, with an explicit permanent-deletion confirmation covering every assigned task, including completed/archived tasks and subtasks. Cancel preserves everything; success returns to All Tasks.
+- Added `202611190001_project_deletion.sql` and an owner-scoped/version-checked transactional RPC. Task reminders/subtasks cascade with their tasks. Calendar events remain with their task links cleared. Other projects and their tasks remain intact. Demo behavior matches the backend.
+- All 48 automated tests pass, including deletion of active/completed/archived/generated recurring tasks, rejection of stale/cross-owner/anonymous requests, empty-project deletion, calendar unlinking and forced-failure transaction rollback. TypeScript, production build and Oxlint pass. Edge demo checks passed confirmation wording, cancellation, deletion across task states, preservation of unrelated records, refresh and mobile layouts.
+- Hosted setup: apply the new project-deletion migration once; do not rerun earlier successful migrations. Habit manual testing remains pending. Stage 3A has not started.
+
 ### 2C · Calendar and time blocking
 
 #### Completed

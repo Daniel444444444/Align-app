@@ -151,6 +151,39 @@ test('task transactions, recurrence history and account isolation', async (suite
       assert.equal((await db.query('select count(*)::int as count from public.task_steps where task_id=$1', [saved.id])).rows[0].count, 0)
       assert.equal((await db.query('select task_id from public.calendar_events')).rows[0].task_id, null)
     })
+    await suite.test('project deletion is atomic, owner-scoped and removes every assigned task state', async () => {
+      const draft = { id: randomUUID(), title: 'Delete this project', notes: '', due_date: null, version: 0 }
+      const doomed = (await db.query('select public.save_project($1::jsonb) as project', [JSON.stringify(draft)])).rows[0].project
+      const remove = async (version = doomed.version) => (await db.query('select public.delete_project($1,$2) as data', [doomed.id, version])).rows[0].data
+      const ids = []
+      for (const state of ['active', 'archived', 'completed']) {
+        const input = task({ title: state, project_id: doomed.id, recurrence_rule: state === 'completed' ? 'daily' : null })
+        let row = (await mutate('save', input)).find(t => t.id === input.id)
+        if (state !== 'active') await mutate(state === 'archived' ? 'archive' : 'complete', row, null, true)
+      }
+      ids.push(...(await records()).filter(t => t.project_id === doomed.id).map(t => t.id))
+      assert.equal(ids.length, 4)
+      await db.query("insert into public.calendar_events(title,starts_at,ends_at,task_id) values('Project block','2026-11-19T09:00Z','2026-11-19T10:00Z',$1)", [ids[0]])
+      await db.query("insert into public.reminders(title,remind_at,task_id) values('Task reminder',now(),$1)", [ids[0]])
+      const outside = (await records()).filter(t => t.project_id !== doomed.id)
+      await assert.rejects(remove(0), /changed in another window/)
+      await owner(blair); await assert.rejects(remove(), /unavailable/)
+      await db.exec('set role anon'); await assert.rejects(remove(), /permission denied/); await owner(alice)
+      await db.exec(`reset role;create function public.abort_project_review() returns trigger language plpgsql as $$begin if old.id='${doomed.id}'::uuid then raise exception 'Review rollback'; end if; return old; end$$;
+        create trigger abort_project_review before delete on public.projects for each row execute function public.abort_project_review();set role authenticated;`)
+      await assert.rejects(remove(), /Review rollback/)
+      assert.equal((await records()).filter(t => t.project_id === doomed.id).length, 4)
+      assert.equal((await db.query("select task_id from public.calendar_events where title='Project block'")).rows[0].task_id, ids[0])
+      await db.exec('reset role;drop trigger abort_project_review on public.projects;drop function public.abort_project_review();set role authenticated;')
+      const result = await remove()
+      assert.ok(!result.projects.some(p => p.id === doomed.id))
+      assert.deepEqual(result.tasks, outside)
+      assert.equal((await db.query('select count(*)::int as n from public.task_steps where task_id=any($1::uuid[])', [ids])).rows[0].n, 0)
+      assert.equal(result.events.find(e => e.title === 'Project block').task_id, null)
+      assert.ok(!result.reminders.some(r => r.title === 'Task reminder'))
+      const empty = (await db.query('select public.save_project($1::jsonb) as project', [JSON.stringify({ ...draft, id: randomUUID() })])).rows[0].project
+      await db.query('select public.delete_project($1,$2)', [empty.id, empty.version])
+    })
   } finally {
     await db.close()
   }

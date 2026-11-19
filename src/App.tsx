@@ -11,7 +11,7 @@ import { type CalendarMutation } from './lib/calendar'
 import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type RoutineActions, type RoutineData } from './lib/routines'
 import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabits, type HabitActions, type HabitData } from './lib/habits'
 import {
-  errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject,
+  errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck,
 } from './lib/supabase'
 
@@ -199,6 +199,24 @@ function WorkspaceScreen({ initial, session, account }: {
       const saved = userId ? await persistProject(project) : { ...project, version: project.version + 1 }
       update((current) => ({ ...current, projects: [...current.projects.filter((item) => item.id !== project.id), saved] }))
       setStatus('Project saved')
+    },
+    removeProject: async (project: Project) => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        if (userId) {
+          const data = await deleteProject(project)
+          update(current => ({ ...current, ...data }))
+        } else {
+          update(current => {
+            const ids = new Set(current.tasks.filter(task => task.project_id === project.id).map(task => task.id))
+            return { ...current, projects: current.projects.filter(item => item.id !== project.id),
+              tasks: current.tasks.filter(task => !ids.has(task.id)),
+              events: current.events.map(event => event.task_id && ids.has(event.task_id) ? { ...event, task_id: null } : event) }
+          })
+        }
+        setStatus('Project and its tasks deleted')
+      } finally { mutationLock.current = false }
     },
   }
   function updateRoutineData(data: RoutineData) {

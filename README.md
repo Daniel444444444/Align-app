@@ -4,6 +4,18 @@ Align includes Supabase accounts, onboarding, task/project management, the calen
 
 If your routines already work, continue with [Stage 2E](#enable-stage-2e-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
 
+## Enable project deletion
+
+The project delete button needs this new migration after the earlier setup. Open it in Notepad:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611190001_project_deletion.sql"
+```
+
+Copy the entire file into **Supabase → SQL Editor → New query**, then click **Run** once. Expect **Success. No rows returned.** Defining this function does not delete any records. Skip earlier successful queries, and skip this file if it already succeeded.
+
+Refresh Align, open **Plan → Tasks**, select a project, and click **Delete project** beside Edit project. The confirmation explicitly warns that all its tasks, including completed and archived tasks, and their subtasks will be permanently deleted. **Keep project** cancels. Linked calendar events remain without their task links. Test with a disposable project and verify another project remains intact after refresh.
+
 ## Run it on your computer
 
 From this folder, run these commands in PowerShell with Node.js 22.12 or newer installed.
@@ -21,7 +33,7 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration for this stage is `202611180004_habit_tracking.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190001_project_deletion.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
