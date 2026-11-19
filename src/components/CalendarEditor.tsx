@@ -143,6 +143,12 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
           <label className="field">End time<input type="time" step="any" required value={input.endTime} onChange={(event) => timeField('endTime', event.target.value)} /></label>
         </>}
       </div>
+      <p className="calendar-hint">Start date and End date describe one occurrence. For a repeating time slot, keep them on the same date and use Repeat until below for the last repeat day.</p>
+      {input.event.recurrence_rule && input.endDate > input.startDate && <div className="calendar-conflicts">
+        <strong>Each repeat currently spans multiple dates.</strong>
+        <p>Every occurrence lasts from its Start date to its End date. Repeating a long event can make its occurrences overlap.</p>
+        <button type="button" className="text-button" onClick={() => timeField('endDate', input.startDate)}>End each occurrence on its start date</button>
+      </div>}
       <label className="field">Event timezone<input required maxLength={80} value={input.event.timezone} onChange={(event) => change('timezone', event.target.value)} /></label>
       {!input.event.all_day && <button type="button" className="text-button" onClick={freeSlot}><CalendarClock size={16} /> Find a free slot after this time</button>}
       <div className="form-grid">
@@ -157,6 +163,7 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
         </select></div>
         {input.event.recurrence_rule && <label className="field">Repeat until (optional)<input type="date" value={input.event.recurrence_until ?? ''}
           onChange={(event) => change('recurrence_until', event.target.value || null)} /></label>}
+        {input.event.recurrence_rule && <p className="calendar-hint">Repeat until is the last date an occurrence can start. Leave it empty to keep repeating.</p>}
       </>}
       {input.event.recurrence_rule && <p className="calendar-hint">Repeats follow the event’s local time. Skipped daylight-saving times shift forward; repeated hours use the later offset.</p>}
       <fieldset className="reminder-options"><legend>Reminders</legend>{[[0, 'At start'], [5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [1440, '1 day']].map(([minutes, label]) =>
