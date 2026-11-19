@@ -44,7 +44,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
   }
   const existing = selected && workspace.routines.find(item => item.routine_id === selected.id && item.occurrence_date === date)
   const occurrence = existing || (selected && date >= today && scheduled(selected, date) ? snapshot(selected, date, workspace.preferences.timezone) : null)
-  const preview = !existing
+  const preview = !existing || date > today
   const cards = workspace.routineDefinitions.filter(item => Boolean(item.archived_at) === archived && (!category || item.category === category) &&
     `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(query.toLowerCase()))
   const history = selected ? workspace.routines.filter(item => item.routine_id === selected.id && item.occurrence_date <= today)
@@ -75,7 +75,9 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
             onClick={() => open(selected.id, dayDate)}><span>{weekdays[index]}</span><small>{Number(dayDate.slice(-2))}</small></button>
         })}</div>
         {occurrence ? <>
-          {preview && <p className="calendar-hint">Preview · future checklists can change when you edit the routine. Complete them on their scheduled date.</p>}
+          {preview && <p className="calendar-hint">{existing
+            ? 'This saved date is in the future in your current timezone. Complete it on its scheduled date.'
+            : 'Preview · future checklists can change when you edit the routine. Complete them on their scheduled date.'}</p>}
           {existing && existing.definition.version !== selected.version && <p className="calendar-hint">This checklist keeps its saved steps from an earlier routine version.</p>}
           {existing && existing.timezone !== workspace.preferences.timezone && <p className="calendar-hint">This date was saved in {existing.timezone}. Timezone changes do not move saved checklist dates.</p>}
           <RoutineChecklist key={occurrence.routine_id + date} occurrence={occurrence} actions={actions} preview={preview} />

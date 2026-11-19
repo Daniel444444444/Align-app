@@ -28,7 +28,7 @@ export function newRoutine(date: string): Routine {
     reminder_minutes: [], archived_at: null, starts_on: date, version: 0, steps: [newStep()] }
 }
 export function copyRoutine(routine: Routine, date: string): Routine {
-  return { ...structuredClone(routine), id: crypto.randomUUID(), title: `${routine.title} (copy)`,
+  return { ...structuredClone(routine), id: crypto.randomUUID(), title: `${routine.title.slice(0, 153)} (copy)`,
     archived_at: null, starts_on: date, version: 0,
     steps: routine.steps.map(step => ({ ...structuredClone(step), id: crypto.randomUUID() })) }
 }

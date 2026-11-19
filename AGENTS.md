@@ -34,6 +34,7 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Snapshot the routine's display metadata and that weekday's ordered step definitions into each occurrence. Completion logs use `snapshot_step_id` plus a saved step snapshot, independent of live step foreign keys. Preserve `habit_id` in definitions/snapshots for Stage 2E, without writing habit completions yet.
 - Editing may refresh an untouched checklist today, but must preserve started, skipped and historical snapshots. Record `started_at` on the first checklist mutation even if all steps are later unchecked. Archive retains history; explicit permanent deletion removes the routine and its history after confirmation. Skip retains partial step logs; resume restores them.
 - Routine dates and preferred times follow the account's IANA timezone. Preserve saved local dates and snapshot timezone after timezone changes. Future completion is rejected in PostgreSQL and demo rules. Reuse the same shared occurrence state and checklist component in Today and routine details.
+- Treat every future routine date as read-only in the UI, including an existing snapshot created while the account was in a timezone with a later local date. Preserve that snapshot and its progress. Keep duplicated names within the 160-character limit while retaining the copy suffix and generating independent IDs.
 
 ## Design system
 

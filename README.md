@@ -52,6 +52,8 @@ Restart Align: in the PowerShell window running the app, press **Ctrl+C** (answe
 
 Schedules use your account timezone. A saved occurrence keeps its local date and timezone when preferences change. Today's checklists are generated when you load Align; unrecorded past dates are not backfilled. Reminders save their timing now; notification delivery arrives in Stage 5C. Habit links are prepared for Stage 2E.
 
+The Stage 2D review requires no additional SQL migration. If `202611180003_routine_builder.sql` already succeeded, refresh Align and continue testing. Saved dates that become future dates after a timezone change remain read-only until their scheduled date.
+
 ## Enable Stage 2C in your existing Supabase project
 
 Apply only the calendar migrations you have not already run. If `202611180001_calendar.sql` already succeeded, skip it and run only the precision follow-up below. Otherwise, run the base calendar migration first:

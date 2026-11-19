@@ -31,6 +31,9 @@ test('templates and dated demo checklists preserve weekday steps and independent
   const duplicate = copyRoutine(definition, '2026-11-18')
   assert.notEqual(duplicate.id, definition.id)
   assert.ok(duplicate.steps.every((s, i) => s.id !== definition.steps[i].id))
+  const longCopy = copyRoutine({ ...definition, title: 'A'.repeat(160) }, '2026-11-18')
+  assert.equal(longCopy.title.length, 160)
+  assert.ok(longCopy.title.endsWith(' (copy)'))
 })
 
 test('routine dates are local calendar dates across midnight and daylight saving', () => {
