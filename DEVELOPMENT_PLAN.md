@@ -2,6 +2,8 @@
 
 [PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 3A is implemented and locally verified on November 19, 2026, including the milestones/connections explicitly requested in the expanded Stage 3A prompt. Hosted setup and manual checks remain below. Stage 3B requires separate approval.
 
+Dropdown readability follow-up (November 19): gave native selects and popup options explicit theme colors, including goal type and milestone assignment. Production build/type check passed; headless Edge verified computed option colors and keyboard selection in light/dark themes. Manually confirm the opened native popup is readable in your browser. No database changes or additional stage work.
+
 ## Stage 1 · Foundation
 
 ### Completed

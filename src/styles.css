@@ -166,6 +166,9 @@ button:disabled { cursor: wait; opacity: .65; }
 a { text-decoration: none; }
 h1, h2, p { margin: 0; }
 button, input, select { font: inherit; }
+select { color: var(--text); background-color: var(--surface); }
+/* Native option popups need explicit colors as well as the closed control. */
+select option, select optgroup { color: var(--text); background-color: var(--surface); }
 
 .sidebar {
   position: fixed;

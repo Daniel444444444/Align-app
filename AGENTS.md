@@ -56,6 +56,7 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Use indigo `#6366F1`, lavender `#818CF8`, light background `#F8FAFC`, dark background `#0F172A`, and success `#10B981`. Use Inter or the existing system sans-serif fallback. Keep card radii, borders, shadows, spacing, and status colors consistent.
 - Preserve the Today, Plan, Goals, Wellness, and AI hierarchy, desktop sidebar, mobile bottom navigation, and global quick add, search, notifications, and account access.
 - Provide accessible names, visible keyboard focus, readable contrast, and reduced-motion behavior. Test light, dark, and device appearance modes at phone, tablet, and desktop widths.
+- Give native selects and their option/optgroup popup rows explicit theme text and background colors. Do not rely on inherited text with a browser-default popup background.
 
 ## Coding and data conventions
 
