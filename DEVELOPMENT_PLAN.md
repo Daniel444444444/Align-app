@@ -175,6 +175,13 @@
 - Weekly/monthly consistency uses actual logs and effective rules. Boundary weeks are weighted by their scheduled dates; open weekly goals show progress toward their full quota. Streaks use scheduled check-ins or successful weeks according to the current frequency, with no reset for an unfinished current day/week.
 - History currently loads all logs/revisions and saved routine occurrences; pagination remains future work. Reminder delivery remains Stage 5C. The production build retains its initial-chunk advisory.
 
+#### Review · November 19
+
+- Reran the application and all 49 automated tests, strict TypeScript/production build and Oxlint successfully. Existing task, calendar, routine, habit isolation and project-deletion rollback checks remain passing. The initial-chunk size advisory remains; there are no failing local checks.
+- Fixed demo duration histories missing their minutes label and habit type changes retaining an incompatible amount unit. Duration/yes-no units are normalized by their recorded type, including older demo revisions, while historical numerical rules retain their original units. Added a domain regression covering type changes and historical units.
+- SQL-backed Edge checks passed all three habit types, partial values, save failure/retry, bidirectional routine links, Today synchronization, reload, archive/restore, duration history/type changes, widths 320–1440, dark settings, project warning/cancellation/deletion with unrelated task preservation, task Quick add, calendar creation and sign-out. A separate demo context verified duration history and old saved unit normalization after reload. Authentication was simulated; database migrations and RPCs ran against isolated PostgreSQL.
+- The user reports that separate normal/private browser account sign-ins now work. Habit values, routine linking and data separation with the hosted project still require the manual README checklist. If the habit and project-deletion migrations already succeeded, this review requires no additional SQL. Stage 3A has not started; Stage 2E is ready for user approval after hosted checks.
+
 ## Stage 3 · Goals, connections, and analytics
 
 ### 3A · Goals and outcome tracking

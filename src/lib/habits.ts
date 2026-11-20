@@ -15,7 +15,9 @@ export function newHabit(today: string): Habit {
     frequency: 'daily', sessions_per_week: null, scheduled_days: [...habitDays], archived_at: null, starts_on: today, version: 0, value: 0 }
 }
 export function normalizeHabit(habit: Partial<Habit> & Pick<Habit, 'id' | 'title'>, today: string): Habit {
-  return { ...newHabit(today), ...habit, kind: habit.kind ?? (Number(habit.target) > 1 ? 'number' : 'boolean'), target: Number(habit.target ?? 1), value: Number(habit.value ?? 0) }
+  const kind = habit.kind ?? (Number(habit.target) > 1 ? 'number' : 'boolean')
+  return { ...newHabit(today), ...habit, kind, unit: kind === 'duration' ? 'minutes' : kind === 'boolean' ? null : habit.unit ?? null,
+    target: Number(habit.target ?? 1), value: Number(habit.value ?? 0) }
 }
 export function habitRule(habit: Habit, date: string, revisions: HabitRevision[]) {
   if (date < habit.starts_on) return null
@@ -82,7 +84,8 @@ export function applyDemoHabit(data: HabitData, mutation: HabitMutation, today: 
   const { habit, action } = mutation, old = data.habits.find(h => h.id === habit.id)
   if (old && old.version !== habit.version) throw new Error('This habit changed. Refresh and reopen it.')
   if (action === 'delete') return { habits: data.habits.filter(h => h.id !== habit.id), logs: data.logs.filter(l => l.habit_id !== habit.id), revisions: data.revisions.filter(r => r.habit_id !== habit.id) }
-  const next = { ...structuredClone(habit), version: habit.version + 1, archived_at: action === 'archive' ? new Date().toISOString() : action === 'restore' ? null : habit.archived_at }
+  const next = { ...structuredClone(habit), unit: habit.kind === 'duration' ? 'minutes' : habit.kind === 'boolean' ? null : habit.unit,
+    version: habit.version + 1, archived_at: action === 'archive' ? new Date().toISOString() : action === 'restore' ? null : habit.archived_at }
   const currentRule = old ? habitRule(old, today, data.revisions) : undefined
   const effective_from = action === 'save' ? ruleEffectiveDate(currentRule ?? old, next, today) : today
   return { ...data, habits: [...data.habits.filter(h => h.id !== habit.id), next], revisions: [

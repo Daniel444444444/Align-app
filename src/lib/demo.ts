@@ -81,6 +81,7 @@ export function loadDemo(now: Date) {
       workspace.habits = workspace.habits.map(habit => normalizeHabit({ ...habit, version: habit.version ?? 1 }, workspace.activityDate))
       workspace.habitLogs ??= workspace.habits.filter(h => h.value).map(h => ({ habit_id: h.id, log_date: workspace.activityDate, value: h.value, version: 1 }))
       workspace.habitRevisions ??= workspace.habits.map(h => ({ habit_id: h.id, effective_from: h.starts_on, definition: structuredClone(h) }))
+      workspace.habitRevisions = workspace.habitRevisions.map(revision => ({ ...revision, definition: normalizeHabit(revision.definition, revision.effective_from) }))
       workspace.routineDefinitions ??= workspace.routines.map(legacy => ({ ...newRoutine(legacy.occurrence_date),
         id: legacy.routine_id ?? legacy.id, title: legacy.title, version: 1,
         steps: Array.from({ length: legacy.totalSteps }, (_, position) => ({ ...newStep(), title: `Step ${position + 1}`, position, scheduled_days: [...allDays] })) }))

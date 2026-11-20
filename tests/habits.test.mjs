@@ -60,6 +60,16 @@ test('future rule revisions preserve previous targets and replace pending edits'
   assert.equal(data.revisions.filter(r => r.effective_from > '2026-11-02').length, 1)
   assert.equal(data.revisions.at(-1).effective_from, '2026-11-09')
 })
+test('habit units follow their type without changing historical rule units', () => {
+  const water = make({ kind: 'number', unit: 'glasses', target: 8, version: 1 })
+  const original = { habits: [water], logs: [], revisions: revision(water) }
+  const changed = applyDemoHabit(original, { action: 'save', habit: { ...water, kind: 'duration', target: 15 } }, '2026-11-02')
+  assert.equal(changed.habits[0].unit, 'minutes')
+  assert.equal(habitDay(changed.habits[0], '2026-11-02', [], changed.revisions).rule.unit, 'glasses')
+  assert.equal(habitDay(changed.habits[0], '2026-11-03', [], changed.revisions).rule.unit, 'minutes')
+  assert.equal(habits.normalizeHabit({ ...water, kind: 'boolean' }, water.starts_on).unit, null)
+  assert.equal(habits.normalizeHabit({ ...water, kind: 'duration' }, water.starts_on).unit, 'minutes')
+})
 test('demo routine links share one amount log and reconcile fresh checklists', () => {
   const habit = make({ target: 8, kind: 'number' })
   const step = { id: randomUUID(), title: 'Water', instructions: '', estimated_minutes: null, scheduled_days: [0, 1, 2, 3, 4, 5, 6], habit_id: habit.id, position: 0, completed_at: null }

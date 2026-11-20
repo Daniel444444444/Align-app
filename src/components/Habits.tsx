@@ -34,7 +34,10 @@ function HabitForm({ initial, workspace, today, actions, close }: { initial: Hab
       <label className="field">Category<input maxLength={80} value={habit.category} onChange={e => change('category', e.target.value)} /></label>
       <div className="form-grid"><div className="field"><label htmlFor={id + 'icon'}>Icon</label><select id={id + 'icon'} value={habit.icon} onChange={e => change('icon', e.target.value)}>{routineIcons.map(icon => <option key={icon}>{icon}</option>)}</select></div>
         <div className="field"><label htmlFor={id + 'color'}>Color</label><select id={id + 'color'} value={habit.color} onChange={e => change('color', e.target.value)}>{routineColors.map(color => <option key={color}>{color}</option>)}</select></div></div>
-      <div className="field"><label htmlFor={id + 'kind'}>Habit type</label><select id={id + 'kind'} value={habit.kind} onChange={e => change('kind', e.target.value as Habit['kind'])}><option value="boolean">Yes / no</option><option value="number">Numerical amount</option><option value="duration">Duration in minutes</option></select></div>
+      <div className="field"><label htmlFor={id + 'kind'}>Habit type</label><select id={id + 'kind'} value={habit.kind} onChange={e => {
+        const kind = e.target.value as Habit['kind']
+        setHabit(h => ({ ...h, kind, unit: kind === 'duration' ? 'minutes' : kind === 'boolean' || h.kind === 'duration' ? null : h.unit }))
+      }}><option value="boolean">Yes / no</option><option value="number">Numerical amount</option><option value="duration">Duration in minutes</option></select></div>
       {habit.kind !== 'boolean' && <div className="form-grid"><label className="field">Target per check-in day<input type="number" step="any" min={0.001} max={1000000} required value={habit.target} onChange={e => change('target', Number(e.target.value))} /></label>
         {habit.kind === 'number' && <label className="field">Unit<input maxLength={40} value={habit.unit ?? ''} placeholder="glasses, pages…" onChange={e => change('unit', e.target.value || null)} /></label>}</div>}
       <div className="field"><label htmlFor={id + 'frequency'}>Frequency</label><select id={id + 'frequency'} value={habit.frequency} onChange={e => {

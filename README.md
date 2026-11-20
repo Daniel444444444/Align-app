@@ -65,6 +65,8 @@ Restart Align: press **Ctrl+C** in the PowerShell window running the app (answer
 
 Weekly targets count separate completed days, not multiple separately counted sessions on one day. Check-ins set the day's total. Monthly consistency includes weighted contributions from weeks crossing the month boundary. Current daily/weekly streaks are not reset while the current day/week remains open. Existing goal-link relationships are ready for Stage 3; the goal builder has not started.
 
+The November 19 review requires no new SQL. If the habit migration and project-deletion migration already succeeded, skip them and refresh Align. Duration history uses minutes; changing a habit's type resets incompatible units while older history keeps its original type and unit.
+
 ## Enable Stage 2D in your existing Supabase project
 
 If the earlier calendar setup succeeded, run only this new routine migration. It is a different file from the calendar queries:
