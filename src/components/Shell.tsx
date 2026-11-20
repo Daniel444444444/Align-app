@@ -13,6 +13,7 @@ import { addDays, type CalendarMutation } from '../lib/calendar'
 import type { RoutineActions } from '../lib/routines'
 import type { HabitActions } from '../lib/habits'
 import type { GoalActions } from '../lib/goals'
+import type { DashboardMutation } from '../lib/dashboard'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -40,6 +41,7 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  saveDashboard: (mutation: DashboardMutation) => Promise<void>
   goalActions: GoalActions
   habitActions: HabitActions
   routineActions: RoutineActions
@@ -213,7 +215,7 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={goalsTab === 'routines'} className={goalsTab === 'routines' ? 'active' : ''} onClick={() => openRoutine()}>Routines</button>
           <button aria-pressed={goalsTab === 'habits'} className={goalsTab === 'habits' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/habits' }}>Habits</button>
         </div>}
-        {section === 'Today' ? <Dashboard workspace={workspace} now={now} demo={demo} navigate={navigate} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
+        {section === 'Today' ? <Dashboard workspace={workspace} now={now} navigate={navigate} saveDashboard={props.saveDashboard} quickAdd={() => setModal('add')} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} initialTaskId={calendarTask} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
@@ -244,10 +246,10 @@ export function Shell(props: ShellProps) {
       }} />
     </Modal>}
     {modal === 'add' && <Modal title="Quick add task" close={close}>
-      <QuickAddForm date={dateKey(now, timezone)} save={async (title, priority, date) => {
+      <QuickAddForm date={section === 'Today' ? calendarHashDate() ?? dateKey(now, timezone) : dateKey(now, timezone)} save={async (title, priority, date) => {
         await add(title, priority, date)
         const view = taskView(normalizeTask({ id: '', title, priority, due_date: date, category: '', completed_at: null }), dateKey(now, timezone))
-        if (view !== 'Today' || section !== 'Today') navigate('Plan', view)
+        if (section !== 'Today' || date !== (calendarHashDate() ?? dateKey(now, timezone))) navigate('Plan', view)
         close()
       }} />
     </Modal>}

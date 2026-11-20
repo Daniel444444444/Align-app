@@ -5,6 +5,7 @@ import { normalizeEvent, type CalendarMutation } from './calendar'
 import { summarizeOccurrence, type RoutineData, type RoutineMutation, type RoutineCompletion } from './routines'
 import { normalizeHabit, type HabitData, type HabitMutation, type HabitCheck } from './habits'
 import { normalizeGoal, type GoalMutation, type GoalData } from './goals'
+import type { DashboardData, DashboardMutation } from './dashboard'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -35,7 +36,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611190002_goals_milestones.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611190003_connected_dashboard.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -77,7 +78,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const utcMidnight = Date.parse(`${today}T00:00:00Z`)
   const earliest = new Date(utcMidnight - 86_400_000).toISOString()
   const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
-  const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories] = await Promise.all([
+  const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard] = await Promise.all([
     client.rpc('task_records'),
     client.rpc('calendar_records'),
     client.rpc('routine_records'),
@@ -88,13 +89,15 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.from('reminders').select('id,title,remind_at').eq('user_id', userId).is('read_at', null).lte('remind_at', now.toISOString()).order('remind_at', { ascending: false }).limit(20),
     client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
     client.from('categories').select('title').eq('user_id', userId).order('title'),
+    client.rpc('dashboard_records'),
   ])
-  for (const result of [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories]) {
+  for (const result of [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard]) {
     if (result.error) throw result.error
   }
   const habitData = normalizeHabitData(habits.data, today)
   return {
     activityDate: today,
+    dashboard: dashboard.data as DashboardData,
     preferences,
     tasks: (tasks.data ?? []).map(normalizeTask),
     projects: projects.data ?? [],
@@ -143,6 +146,11 @@ export async function persistGoal(mutation: GoalMutation): Promise<GoalData> {
   const { data, error } = await backend().rpc('mutate_goal', { p_action: mutation.action, p_goal: mutation.goal, p_data: mutation.data ?? {} })
   if (error) throw error
   return { tasks: data.tasks.map(normalizeTask), goals: data.goals.map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, '1970-01-01')) }
+}
+export async function persistDashboard(mutation: DashboardMutation): Promise<DashboardData> {
+  const { data, error } = await backend().rpc('save_dashboard', { p_change: mutation })
+  if (error) throw error
+  return data as DashboardData
 }
 
 export async function persistProject(project: Project): Promise<Project> {

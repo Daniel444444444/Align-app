@@ -11,9 +11,10 @@ import { type CalendarMutation } from './lib/calendar'
 import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type RoutineActions, type RoutineData } from './lib/routines'
 import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabits, type HabitActions, type HabitData } from './lib/habits'
 import { applyDemoGoal, normalizeGoal, type GoalActions } from './lib/goals'
+import { applyDemoDashboard, emptyDashboard, type DashboardMutation } from './lib/dashboard'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
-  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal,
+  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
 } from './lib/supabase'
 
 function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) {
@@ -318,6 +319,16 @@ function WorkspaceScreen({ initial, session, account }: {
     setStatus('Preferences saved')
   }
 
+  async function saveDashboard(mutation: DashboardMutation) {
+    if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+    mutationLock.current = true
+    try {
+      const dashboard = userId ? await persistDashboard(mutation) : applyDemoDashboard(workspace.dashboard ?? emptyDashboard(), mutation)
+      update(current => ({ ...current, dashboard }))
+      setStatus('Dashboard saved')
+    } finally { mutationLock.current = false }
+  }
+
   async function saveDemoOnboarding(values: Onboarding) {
     const { firstGoal, firstRoutine, ...personal } = values
     const goal = firstGoal.trim()
@@ -340,6 +351,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    saveDashboard={saveDashboard}
     taskActions={taskActions}
     routineActions={routineActions}
     habitActions={habitActions}

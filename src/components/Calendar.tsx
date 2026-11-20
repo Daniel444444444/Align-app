@@ -22,7 +22,14 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
   const [filter, setFilter] = useState('')
   const [editor, setEditor] = useState<{ draft: CalendarEvent; occurrence: CalendarOccurrence | null } | null>(() => {
     const task = workspace.tasks.find(item => item.id === initialTaskId)
-    if (!task) return null
+    if (!task) {
+      const query = new URLSearchParams(window.location.hash.split('?')[1])
+      const root = workspace.events.find(event => event.id === query.get('event'))
+      const occurrence = root && expandEvents(workspace.events, initialDate ?? today, addDays(initialDate ?? today, 1), timezone)
+        .find(event => event.root_id === root.id && (!query.get('occurrence') || event.original_date === query.get('occurrence')))
+      return root && occurrence ? { occurrence, draft: { ...occurrence, id: root.id, version: root.version, series_id: null, occurrence_date: null,
+        recurrence_rule: root.recurrence_rule, recurrence_until: root.recurrence_until } } : null
+    }
     try {
       const starts_at = localInstant(initialDate ?? today, '09:00', timezone, true)
       return { occurrence: null, draft: normalizeEvent({ id: crypto.randomUUID(), title: task.title, category: task.category,
@@ -32,9 +39,11 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
   const [failure, setFailure] = useState('')
   const timeline = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!initialTaskId) return
     const query = new URLSearchParams(window.location.hash.split('?')[1])
+    if (!initialTaskId && !query.has('event')) return
     query.delete('task')
+    query.delete('event')
+    query.delete('occurrence')
     window.history.replaceState(null, '', '#plan/calendar' + (query.size ? '?' + query.toString() : ''))
   }, [initialTaskId])
   useEffect(() => {

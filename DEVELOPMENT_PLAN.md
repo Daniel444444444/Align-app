@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 3A is implemented and locally verified on November 19, 2026, including the milestones/connections explicitly requested in the expanded Stage 3A prompt. Hosted setup and manual checks remain below. Stage 3B requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stages 3A and the user's revised Stage 3B connected Today dashboard are implemented and locally verified on November 19, 2026. Hosted setup and manual checks remain below. Stage 3C requires separate approval. Earlier dated stage reviews are retained as historical records.
 
 Dropdown readability follow-up (November 19): gave native selects and popup options explicit theme colors, including goal type and milestone assignment. Production build/type check passed; headless Edge verified computed option colors and keyboard selection in light/dark themes. Manually confirm the opened native popup is readable in your browser. No database changes or additional stage work.
 
@@ -221,11 +221,32 @@ Goal preparation follow-up (November 19): fixed milestone-type goals ignoring ta
 - A task belongs to one goal/milestone at a time; unlink it before moving it to another goal. Archived tasks do not count toward milestone preparation progress. Explicit milestone checks do not complete their tasks. Paused goals preserve linked work, and completed outcomes remain achieved until explicitly reopened.
 - History currently loads all goal entries and existing related records; pagination remains deferred. The production build retains the initial-chunk advisory (approximately 698 kB, 203 kB gzip). Broad cross-feature analytics remain Stage 3C.
 
-### 3B · Milestones and linked work
+### 3B · Connected Today dashboard
 
-- Core milestones and task/habit/routine links were delivered within the user's expanded Stage 3A request above. Stage 3B is not started. On explicit approval, address any additional milestone/connection scope requested then, preserving the distinction between preparation and achieved outcomes.
+The user explicitly replaced the earlier milestone follow-up roadmap item with a connected Today command center. Core milestones and links remain delivered in Stage 3A.
 
-### 3C · Progress history and dashboard
+#### Completed
+
+- Kept the original greeting, progress hero, theme tokens and responsive cards. Added account-timezone date navigation, date URL persistence, due and overdue task lists, upcoming task deadlines, scheduled time blocks, saved routine checklists, date-specific habit check-ins, actual active-goal progress and next actions. AI/focus/wellness are explicit future placeholders with no invented activity values.
+- All task completion buttons, including linked time blocks, call the same task mutation used by Tasks. Routine/habit check-offs use the existing canonical shared APIs and update each other. Goal links open original goals. Calendar event links open the existing editor for the precise original recurring occurrence; no event/task duplicates are created. Dashboard quick add defaults to the selected date and stays on that dashboard when the task is due there.
+- Added choosing/removing/reordering up to three task priorities per date, suggested defaults until a date is customized, account-backed section visibility/collapse, useful empty states, save failure/retry, and keyboard/touch controls. Hiding sections does not change progress.
+- Added `202611190003_connected_dashboard.sql`: owner-RLS settings and dated priority references, versioned save/read RPCs, serialized writes and direct-write task-reference validation. Existing activities and profile settings remain separate. Portable calculations and contracts can be reused by future native clients.
+- Defined progress as unique due/time-blocked tasks, saved non-skipped routines with steps, and required scheduled habit check-ins. Excludes future dates, rest days, overdue-only tasks and weekly habits already meeting their quota before the selected date. Shows read-only future routine/habit/task previews and never fabricates past checklists. The visible “What counts?” explains the calculation.
+
+#### Verification
+
+- Passed all 71 automated tests, including eight new dashboard domain/PostgreSQL tests and all prior task/calendar/routine/habit/goal/project regressions. Verified due/block deduplication, rest days, weekly quotas, skipped routines, future exclusion, past snapshots, timezones around midnight, empty lists, ordered priorities, optimistic versions, rollback, anonymous denial and two-account ownership. Fixed a task-reference validation error exposed by these tests before completion.
+- Strict TypeScript, production build and temporary Oxlint passed. Build retains a nonblocking approximately 709 kB initial-chunk advisory (206 kB gzip).
+- SQL-backed local Edge with simulated authentication verified personalized real-account views without demo records; canonical task updates; two-way routine/habit synchronization; original event editing and goal links; priority reordering; hidden/collapsed settings across refresh; simulated save failure/retry; future read-only dates and date-specific quick add; past empty checklists; separate empty second account; and sign-out/sign-in persistence. Browser data was isolated from the user's hosted project. Verified widths 320/390/768/1440 and visually inspected desktop light and phone dark layouts.
+
+#### Remaining setup and known limits
+
+- Apply only `202611190003_connected_dashboard.sql` once after earlier successful migrations, then refresh/restart Align. No new environment variables are required. Follow the README Stage 3B checklist with the real Supabase account; hosted writes and cross-device persistence remain manual verification.
+- Historical tasks/goal status show their current saved state; routine snapshots and habit logs remain date-specific. Future days show previews with no completion/progress. Past dates without recorded routines stay empty. Linked routines and habits count separately when both are scheduled, as disclosed; skip removes the routine from the denominator.
+- Priorities may reference any own active task; choosing one does not alter its deadline or schedule. Completed saved priorities retain their place until edited, while deleted/archived tasks disappear from display. Only tasks due or scheduled on the date contribute to progress. Settings/date-priority history currently loads together without pagination.
+- External calendar synchronization, notification delivery, AI generation, focus/wellness logging and cross-feature analytics remain their later stages. Stage 3B is ready for user approval after hosted checks. Stage 3C has not started.
+
+### 3C · Progress history and analytics
 
 - Record goal progress and show separate weekly trends for task completions, routines, habit consistency, goal progress, and focus time. Populate focus trends from actual focus sessions as they become available.
 

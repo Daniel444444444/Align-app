@@ -1,8 +1,33 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, and Stage 3A goals with milestones, linked daily actions and logged progress.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals with milestones and logged progress, and the connected Stage 3B Today dashboard.
 
-If your habits already work, continue with [Stage 3A](#enable-stage-3a-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
+If your goals already work, continue with Stage 3B below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+
+## Enable Stage 3B in your existing Supabase project
+
+This is a **new dashboard migration**, separate from the goal migration you ran earlier. It saves dashboard preferences and priority task references; it does not delete existing activities. Open it with PowerShell:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611190003_connected_dashboard.sql"
+```
+
+In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your existing **Supabase → SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. Expect **Success. No rows returned.** If this exact file has already succeeded, skip it. Keep the full text of any actual `ERROR:` message. Do not rerun earlier successful migrations.
+
+Restart Align in its PowerShell window: press **Ctrl+C**, answer **Y** if asked, run `npm.cmd run dev`, and keep the window open. Open the printed local address and sign in. No environment changes are needed.
+
+## Manually verify Stage 3B
+
+1. Open **Today**. Confirm your name, account timezone, current date and your own records. Create test tasks due yesterday, today and tomorrow. Check **Overdue tasks**, **Tasks due**, and **Upcoming deadlines**. Archive a disposable task and confirm it disappears from active dashboard lists.
+2. Complete today's task on Today, then open **Plan → Tasks** and confirm the same task is complete. Uncheck it there and return to Today. Both screens should agree. If linked to a goal, check its preparation progress too.
+3. Schedule that same task in Calendar today. Today should display its time block. It must count as only one task in daily progress even though it is due and scheduled. Use the schedule checkbox to complete/undo it. Click the event title, edit its time, save and return. Its deadline must stay unchanged. Try opening a recurring event on another selected date; the editor should show that occurrence.
+4. Check a scheduled routine step directly on Today. Open **Goals → Routines** to confirm the same checklist changed. If the step links to a habit, check **Scheduled habits** and the Habits screen. Undo the habit check-in and confirm the linked step updates. Try a numerical habit with **Save check-in**. Rest-day habits should not appear as required activities.
+5. Click **Choose priorities**. Select up to three tasks, use the arrows to reorder them, then **Save priorities**. Refresh and verify the order. Remove all selections and save to verify an intentional empty list. Choosing priorities must not change deadlines.
+6. Click **Customize dashboard**, uncheck a section and save. Click another section heading to collapse it. Refresh, then sign out/back in: both choices should remain. Restore hidden sections through **Customize dashboard**. Progress must stay unchanged by hiding/collapsing sections.
+7. Change **Selected date**, or use the previous/next arrows. Try yesterday, tomorrow and **Today**. Future dates must show a preview with disabled check-offs and no progress percentage. No routine history should be invented on an unrecorded past date. Click **Add task** on tomorrow's preview: its due date should default to tomorrow and it should appear there after saving. Refresh and verify the selected date remains.
+8. Open an active goal from **Goal progress** and verify it is your existing goal. Use a phone or narrow window to check the date controls, lists and priority dialog. Sign into a second account in a separate browser/profile; its records, priorities and hidden sections must remain independent.
+
+Open **What counts?** in the daily progress card for the calculation. Linked routine and habit completion can advance two distinct scheduled activities. Weekly habits become optional after their quota was reached before the selected date. Historical tasks and goal status reflect their current saved state; routine snapshots and habit logs are date-specific. AI, focus and wellness are labeled placeholders for later stages.
 
 ## Enable Stage 3A in your existing Supabase project
 
@@ -58,7 +83,7 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190002_goals_milestones.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190003_connected_dashboard.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
@@ -183,4 +208,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 3B awaits approval and any additional milestone/connection requirements. Core milestone and link features were explicitly included in Stage 3A. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later analytics stages and the native iOS and Android release plan.
+Stage 3B is implemented and awaits approval after hosted setup/manual checks. Stage 3C has not started. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later analytics stages and the native iOS and Android release plan.

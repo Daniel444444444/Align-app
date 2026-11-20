@@ -664,3 +664,43 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
   .agenda-day { grid-template-columns: 63px minmax(0,1fr); gap: 9px; }
   .calendar-footer { font-size: 10px; }
 }
+
+/* Connected Today keeps the original cards and theme tokens. */
+.dashboard-welcome { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.dashboard-welcome h1 { font-size: clamp(30px, 3.2vw, 43px); line-height: 1.15; font-weight: 760; letter-spacing: -.055em; }
+.dashboard-welcome > div > p:last-child { color: var(--muted); font-size: 14px; margin-top: 7px; }
+.dashboard-routine .routine-open { justify-content: space-between; }
+.dashboard-panel .record-copy > .text-button { justify-content: flex-start; }
+.dashboard-toolbar, .dashboard-date-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.dashboard-date-controls { margin: -5px 0 19px; }
+.dashboard-date-controls .field { max-width: 180px; }
+.dashboard-date-controls > .muted { font-size: 12px; }
+.dashboard-date-notice { background: var(--violet-bg); color: var(--violet-text); padding: 12px 15px; border-radius: 10px; margin: 0 0 17px; font-size: 13px; }
+.dashboard-section-toggle { display: flex; align-items: center; gap: 7px; text-align: left; color: inherit; background: transparent; border: 0; padding: 4px 0; font-weight: inherit; }
+.dashboard-section-toggle svg { flex-shrink: 0; transition: transform .15s; }
+.dashboard-section-toggle svg.expanded { transform: rotate(90deg); }
+.dashboard-panel { min-width: 0; }
+.dashboard-panel .panel-heading { flex-wrap: wrap; }
+.dashboard-panel .panel-heading > h2 { flex: 1; }
+.dashboard-event-link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.dashboard-event-link:hover { color: var(--accent-text); }
+.dashboard-progress-rules { margin-top: 10px; max-width: 530px; font-size: 12px; }
+.dashboard-progress-rules summary { cursor: pointer; width: fit-content; padding: 5px 0; }
+.dashboard-progress-rules p { font-size: 12px; line-height: 1.65; margin-top: 5px; }
+.dashboard-priority-order { padding-left: 21px; }
+.dashboard-priority-order li { padding: 7px 0; }
+.dashboard-priority-order li > span { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.dashboard-priority-options { display: grid; gap: 10px; max-height: 280px; overflow-y: auto; padding: 4px; }
+.dashboard-custom-row { display: flex; gap: 12px; justify-content: space-between; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.dashboard-future { margin-top: 20px; }
+.dashboard-future .lower-grid { margin-top: 0; }
+.dashboard-future .shortcut { box-shadow: none; }
+@media (max-width: 600px) {
+  .dashboard-toolbar { width: 100%; }
+  .dashboard-toolbar .button { font-size: 12px; }
+  .dashboard-date-controls { gap: 7px; }
+  .dashboard-date-controls .field { max-width: 155px; }
+  .dashboard-date-controls > .muted { width: 100%; }
+  .dashboard-panel .task-row { flex-wrap: wrap; }
+  .dashboard-custom-row { flex-wrap: wrap; }
+}
