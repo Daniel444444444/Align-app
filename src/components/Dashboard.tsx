@@ -3,7 +3,7 @@ import {
   ClipboardList, Flag, Heart, Repeat2, Sparkles, Target, Timer, TrendingUp,
 } from 'lucide-react'
 import {
-  displayDate, eventTime, goalPercent, priorityOrder, todayRecords,
+  displayDate, eventTime, priorityOrder, todayRecords,
   type CalendarEvent, type Task, type Workspace,
 } from '../lib/model'
 import { Empty, IconTile, Progress } from './ui'
@@ -12,10 +12,12 @@ import type { RoutineActions } from '../lib/routines'
 import { RoutineChecklist } from './RoutineChecklist'
 import type { HabitActions } from '../lib/habits'
 import { HabitCheckIn } from './HabitCheckIn'
+import { goalState, goalSummary } from '../lib/goals'
 
 export type Section = 'Today' | 'Plan' | 'Goals' | 'Wellness' | 'AI'
 
 interface DashboardProps {
+  openGoal: (id?: string) => void
   habitActions: HabitActions
   openHabits: () => void
   routineActions: RoutineActions
@@ -78,7 +80,7 @@ function Metric({ label, value, total, tone, icon }: {
   )
 }
 
-export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask, routineActions, openRoutine, habitActions, openHabits }: DashboardProps) {
+export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask, routineActions, openRoutine, habitActions, openHabits, openGoal }: DashboardProps) {
   const { today, tasks, habits, routines } = todayRecords(workspace, now)
   const events = expandEvents(workspace.events, today, addDays(today, 1), workspace.preferences.timezone)
   const { name, timezone } = workspace.preferences
@@ -97,7 +99,7 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask,
   ).slice(0, 3)
   const deadlines = workspace.tasks.filter((task) => task.due_date && task.due_date > today && !task.completed_at && !task.archived_at)
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '')).slice(0, 3)
-  const goal = workspace.goals.find((item) => !item.completed_at) ?? workspace.goals[0]
+  const goals = workspace.goals.filter(goal => goalState(goal) === 'Active').slice(0, 3)
   const nextTask = priorities.find((task) => !task.completed_at)
 
   return (
@@ -184,11 +186,12 @@ export function Dashboard({ workspace, now, demo, navigate, toggle, pendingTask,
         <section className="card panel">
           <div className="panel-heading">
             <IconTile icon={Target} /><h2>Goal progress</h2>
-            <button className="text-button" onClick={() => navigate('Goals')}>Goals <ChevronRight size={15} /></button>
+            <button className="text-button" onClick={() => openGoal()}>Goals <ChevronRight size={15} /></button>
           </div>
-          {goal ? <div className="goal-preview"><p><span>{goal.title}</span><strong>{goalPercent(goal)}%</strong></p>
-            <Progress value={goalPercent(goal)} total={100} label={goal.title} />
-          </div> : <Empty>No goals saved yet.</Empty>}
+          {goals.length ? goals.map(goal => { const summary = goalSummary(goal, workspace, today); return <div className="goal-preview goal-today" key={goal.id}>
+            <button className="text-button" onClick={() => openGoal(goal.id)}>{goal.title}<ChevronRight size={15} /></button>
+            <p><span>{summary.next}</span><strong>{summary.percent}%</strong></p><Progress value={summary.percent} total={100} label={goal.title} />
+          </div> }) : <Empty>No active goals saved yet.</Empty>}
         </section>
       </div>
 

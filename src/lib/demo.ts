@@ -3,6 +3,7 @@ import { normalizeTask } from './tasks'
 import { normalizeEvent } from './calendar'
 import { allDays, ensureDemoDay, fromTemplate, newRoutine, newStep, snapshot, summarizeOccurrence } from './routines'
 import { normalizeHabit, reconcileDemoHabits } from './habits'
+import { normalizeGoal } from './goals'
 
 const demoKey = 'align:demo:workspace:v1'
 
@@ -55,7 +56,8 @@ function demoWorkspace(now: Date): Workspace {
     habits, habitLogs: habits.filter(h => h.value).map(h => ({ habit_id: h.id, log_date: today, value: h.value, version: 1 })),
     habitRevisions: habits.map(h => ({ habit_id: h.id, effective_from: today, definition: structuredClone(h) })),
     goals: [
-      { id: 'demo-goal-1', title: 'Read 10 books this semester', target_date: dayOffset(56), target_value: 10, current_value: 6, completed_at: null },
+      normalizeGoal({ id: 'demo-goal-1', title: 'Read 10 books this semester', kind: 'numerical', unit: 'books', target_date: dayOffset(56), target_value: 10, current_value: 6,
+        history: [{ id: crypto.randomUUID(), value: 6, notes: 'Sample logged reading', logged_at: now.toISOString(), entry_kind: 'amount', unit: 'books' }] }, today),
     ],
     mood: null,
     focusMinutes: 25,
@@ -78,6 +80,13 @@ export function loadDemo(now: Date) {
       workspace.projects ??= []
       workspace.categories ??= [...new Set(workspace.tasks.map((task) => task.category).filter(Boolean))]
       const today = dateKey(now, workspace.preferences.timezone)
+      workspace.goals = workspace.goals.map(goal => {
+        const normalized = normalizeGoal({ ...goal, kind: goal.kind ?? (goal.target_value ? 'numerical' : 'milestone') }, workspace.activityDate)
+        if (normalized.kind === 'numerical' && !normalized.history.some(log => log.entry_kind === 'amount') && normalized.current_value > 0) {
+          normalized.history.push({ id: crypto.randomUUID(), value: normalized.current_value, notes: 'Imported saved demo progress', entry_kind: 'amount', unit: normalized.unit, logged_at: now.toISOString() })
+        }
+        return normalized
+      })
       workspace.habits = workspace.habits.map(habit => normalizeHabit({ ...habit, version: habit.version ?? 1 }, workspace.activityDate))
       workspace.habitLogs ??= workspace.habits.filter(h => h.value).map(h => ({ habit_id: h.id, log_date: workspace.activityDate, value: h.value, version: 1 }))
       workspace.habitRevisions ??= workspace.habits.map(h => ({ habit_id: h.id, effective_from: h.starts_on, definition: structuredClone(h) }))

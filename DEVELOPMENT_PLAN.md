@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 2E is implemented and locally verified on November 18, 2026. It awaits hosted setup, manual checks and user approval below. Stage 3A requires separate approval.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stage 3A is implemented and locally verified on November 19, 2026, including the milestones/connections explicitly requested in the expanded Stage 3A prompt. Hosted setup and manual checks remain below. Stage 3B requires separate approval.
 
 ## Stage 1 · Foundation
 
@@ -186,11 +186,31 @@
 
 ### 3A · Goals and outcome tracking
 
-- Build the goal dashboard and detail screens. Include motivation, category, target date, measurable targets, milestone-based, numerical, and consistency goals, and explicit outcome completion.
+#### Completed
+
+- Replaced the goal placeholder with active/paused/completed/archived/all views, search/category filters, target dates, progress bars, upcoming milestones and deterministic next-action suggestions. Goal detail/search/Today use stable hash routes. Today shows relevant active-goal actions from actual linked records.
+- Added creation/editing, description, motivation, category, success criteria, target date, notes, pause/resume, confirmed achievement/reopening, archive/restore and confirmed deletion. Goal deletion preserves linked work and clears task assignments.
+- Added ordered milestones with dates and explicit checkboxes, per-milestone linked task progress, creation of new goal tasks using the existing task editor, existing task linking/reassignment/unlinking and task completion/edit controls. Removing a milestone preserves its tasks. The user's Stage 3A explicitly included this milestone/link scope; Stage 3B has not started.
+- Numerical goals use saved opening/amount entries, notes, idempotent retries and confirmed removal for corrections. Amount history is separate from event history. Consistency goals use distinct completed local dates from linked habit logs and saved routine occurrences; overlapping sources count once. All three goal types require explicit outcome confirmation even when tracked progress reaches 100%.
+- Added `202611190002_goals_milestones.sql` with additive goal/milestone/history fields, owner-scoped RPCs, optimistic versions, atomic edits/links/logging/deletion and task completion activity. Original task contracts remain available; the web client uses a wrapper returning task and goal records together. Existing saved numerical balances are imported once as labeled progress.
+- Added a task-to-calendar handoff using the original task ID and duration, preserving deadlines. The handoff parameter is consumed so calendar refresh does not reopen another draft. Existing habit/routine deletions also prune stale goal links in shared state. Demo goals and legacy stores normalize to the same record contract.
+
+#### Verification and remaining setup
+
+- Passed 62 automated tests, including all existing task/calendar/routine/habit/project tests and new goal-domain/PostgreSQL checks. Coverage includes every goal type, no automatic outcome completion, real amount totals, retry deduplication, correction/removal, legacy balance import, milestone order/rollback, task identity and history, stale edits, cross-owner/anonymous denial, habit/routine/milestone ownership, state controls, account-local creation dates for older onboarding/direct inserts and deletion preserving linked work.
+- SQL-backed Edge checks with simulated sign-in passed metadata/milestone editing/reordering, save failure/retry, existing/new task links, completion/achievement distinction, pause/reopen/archive/restore, calendar scheduling with unchanged task identity/deadline, goal search, numerical log/removal/reload, habit/routine date deduplication, Today navigation, mobile widths 320–1440, dark mode, mobile builder, deletion preservation and sign-out/sign-in. Visual inspection covered desktop light and phone dark detail screens.
+- Apply only the new goal migration after earlier successful files, then use the README Stage 3A checklist with real accounts. Hosted Supabase writes, email/session behavior and cross-device persistence remain manual checks. Stage 3B has not started.
+
+#### Known limits and semantics
+
+- Numerical entries add positive amounts; remove/re-enter an entry to correct it. Type/unit changes are blocked while amount entries exist. Task, milestone and status events do not add to numerical totals.
+- Consistency counts separate dates, not multiple sessions on one date. It uses the full weekly goal target, currently linked sources and dates since goal creation. Link changes recompute contributions; this is disclosed in the editor. Weekly history can be reviewed via completed consistency dates and source history.
+- A task belongs to one goal/milestone at a time; unlink it before moving it to another goal. Archived tasks do not count toward milestone preparation progress. Explicit milestone checks do not complete their tasks. Paused goals preserve linked work, and completed outcomes remain achieved until explicitly reopened.
+- History currently loads all goal entries and existing related records; pagination remains deferred. The production build retains the initial-chunk advisory (approximately 698 kB, 203 kB gzip). Broad cross-feature analytics remain Stage 3C.
 
 ### 3B · Milestones and linked work
 
-- Add milestones and connect tasks, habits, and routines to goals. Keep preparation milestones separate from final outcome completion. Reflect linked task completion in the relevant goal views.
+- Core milestones and task/habit/routine links were delivered within the user's expanded Stage 3A request above. Stage 3B is not started. On explicit approval, address any additional milestone/connection scope requested then, preserving the distinction between preparation and achieved outcomes.
 
 ### 3C · Progress history and dashboard
 

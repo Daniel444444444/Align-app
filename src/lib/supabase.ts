@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
-import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Project, type Task, type Workspace } from './model'
+import { dateKey, defaultPreferences, type Onboarding, type Preferences, type Project, type Workspace } from './model'
 import { normalizeTask, type TaskMutation } from './tasks'
 import { normalizeEvent, type CalendarMutation } from './calendar'
 import { summarizeOccurrence, type RoutineData, type RoutineMutation, type RoutineCompletion } from './routines'
 import { normalizeHabit, type HabitData, type HabitMutation, type HabitCheck } from './habits'
+import { normalizeGoal, type GoalMutation, type GoalData } from './goals'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -34,7 +35,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611180004_habit_tracking.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611190002_goals_milestones.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -81,7 +82,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.rpc('calendar_records'),
     client.rpc('routine_records'),
     client.rpc('habit_records'),
-    client.from('goals').select('id,title,target_date,target_value,current_value,completed_at').eq('user_id', userId).order('created_at'),
+    client.rpc('goal_records'),
     client.from('mood_logs').select('mood').eq('user_id', userId).eq('log_date', today).maybeSingle(),
     client.from('focus_sessions').select('elapsed_seconds,completed_at').eq('user_id', userId).gte('completed_at', earliest).lt('completed_at', latest),
     client.from('reminders').select('id,title,remind_at').eq('user_id', userId).is('read_at', null).lte('remind_at', now.toISOString()).order('remind_at', { ascending: false }).limit(20),
@@ -102,7 +103,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     routines: normalizeRoutineData(routines.data).occurrences,
     routineDefinitions: normalizeRoutineData(routines.data).definitions,
     habits: habitData.habits, habitLogs: habitData.logs, habitRevisions: habitData.revisions,
-    goals: goals.data ?? [],
+    goals: (goals.data ?? []).map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, today)),
     mood: mood.data?.mood ?? null,
     focusMinutes: Math.floor((focus.data ?? []).filter((session) =>
       dateKey(new Date(session.completed_at), preferences.timezone) === today
@@ -130,13 +131,18 @@ export async function saveAccountPreferences(preferences: Preferences) {
   if (error) throw error
 }
 
-export async function mutateTask(mutation: TaskMutation): Promise<Task[]> {
-  const { error, data } = await backend().rpc('mutate_task', {
+export async function mutateTask(mutation: TaskMutation): Promise<GoalData> {
+  const { error, data } = await backend().rpc('mutate_task_with_goals', {
     p_action: mutation.action, p_task: { ...mutation.task, version: mutation.task.version || null },
     p_step_id: mutation.stepId ?? null, p_completed: mutation.completed ?? null,
   })
   if (error) throw error
-  return (data ?? []).map(normalizeTask)
+  return { tasks: data.tasks.map(normalizeTask), goals: data.goals.map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, '1970-01-01')) }
+}
+export async function persistGoal(mutation: GoalMutation): Promise<GoalData> {
+  const { data, error } = await backend().rpc('mutate_goal', { p_action: mutation.action, p_goal: mutation.goal, p_data: mutation.data ?? {} })
+  if (error) throw error
+  return { tasks: data.tasks.map(normalizeTask), goals: data.goals.map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, '1970-01-01')) }
 }
 
 export async function persistProject(project: Project): Promise<Project> {

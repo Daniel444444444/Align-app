@@ -1,6 +1,6 @@
 # Align project instructions
 
-Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user authorized Stage 2E, habit tracking and shared routine completion. Stage 3A needs explicit authorization.
+Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the roadmap. The user's Stage 3A includes goals, milestones and links to existing daily work. Stage 3B needs explicit authorization.
 
 ## Architecture
 
@@ -42,6 +42,13 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 - Use `habit_records`, `mutate_habit`, and `check_habit`; retain the routine RPC signatures through owner-scoped wrappers. Serialize shared writes with the profile lock, validate date/value/version, and return canonical habit and routine state together. Habit deletion clears live step links while preserving saved routine history. Routine deletion does not erase habit logs.
 - Tracking edits take effect tomorrow, or next Monday when the old/new rule is weekly. Replace pending edits and retain past rule revisions; metadata updates immediately. Archive/restore records date-scoped active rules and preserves history. Daily streaks ignore rest days and the unfinished current day; weekly streaks ignore the unfinished current week. Weekly/monthly consistency aggregates actual completion against required quotas, weighting boundary weeks by their scheduled dates.
 - Normalize habit units by recorded type: duration uses minutes, yes/no has no unit, numerical habits retain their chosen unit. Reset incompatible units when changing the builder type. Normalize legacy demo revision units by each revision's own type so old numerical history does not inherit a newer duration unit.
+- Keep portable goal calculations and demo mutations in `src/lib/goals.ts`, with lazily loaded goal dashboard/detail/builder components. Use `#goals/detail?goal=...` for specific goals, including search and Today links. Recommended next actions are deterministic suggestions from actual linked records, not AI responses.
+- Use `goal_records`, `mutate_goal` and `mutate_task_with_goals` for canonical owner-scoped goal/task state. Retain the original task RPC for compatible clients. Serialize new writes through the owner profile, then goal/task rows; use optimistic versions for goals and task assignment. Preserve task IDs, deadlines and recurrence links.
+- Milestone progress reflects non-archived linked task completions plus explicit milestone checks. Preparation reaching 100% never sets a goal's `completed_at`. Only the explicit goal achievement action does that, with a confirmation referencing success criteria. Pause/archive affects goal presentation and suggestions; it does not alter linked tasks or their schedules.
+- Numerical progress is the sum of actual amount entries, including an explicitly logged opening value. Keep event/history rows separate from amount entries, deduplicate retries by entry ID, and reserve 100% for a met target. Protect type/unit changes while amount entries exist; corrections remove/re-enter an amount. Existing persisted balances can be imported as labeled opening entries.
+- Consistency goals count distinct completed local dates in the current Monday–Sunday week, on/after goal creation, using currently linked habit logs and completed/non-skipped routine occurrences. Deduplicate overlapping routine/habit sources by date. Changing links recomputes their contribution; explicit goal achievement remains independent.
+- Milestone removal detaches its tasks but keeps their goal links. Goal deletion removes milestones/history/junctions while preserving and unlinking tasks, habits, routines and calendar events; project deletion remains deliberately different. Task completion history is recorded by an owner-scoped trigger and returned by the new task wrapper. Reflect deleted source links in shared goal state.
+- Schedule goal tasks by handing the existing task ID to Calendar's draft. Consume that one-time route parameter without changing the deadline or task count, so refreshing does not reopen a duplicate draft. Reuse the existing calendar save/overlap/timezone behavior.
 
 ## Design system
 

@@ -1,8 +1,33 @@
 # Align
 
-Align includes Supabase accounts, onboarding, task/project management, the calendar with task time blocks, routines with dated checklists, and Stage 2E habit tracking with shared routine completion.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, and Stage 3A goals with milestones, linked daily actions and logged progress.
 
-If your routines already work, continue with [Stage 2E](#enable-stage-2e-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
+If your habits already work, continue with [Stage 3A](#enable-stage-3a-in-your-existing-supabase-project). Each migration runs once. Skip setup and account tests you have already completed successfully.
+
+## Enable Stage 3A in your existing Supabase project
+
+Run only this new goal migration after the earlier successful migrations. Open it in Notepad:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611190002_goals_milestones.sql"
+```
+
+Press **Ctrl+A**, then **Ctrl+C**. In your existing Supabase project, open **SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. Expect **Success. No rows returned.** Supabase may show a warning because this file changes the schema and defines delete functions. Running this exact setup file does not delete your tasks or goals. If an `ERROR:` appears, stop and keep its full text. Skip earlier successful files, and skip this file if it already succeeded.
+
+Restart Align: in its PowerShell window, press **Ctrl+C** (answer **Y** if asked), then run `npm.cmd run dev`. Keep the window open, open the printed local address and sign in. Choose **Goals → Goals**.
+
+## Manually verify Stage 3A
+
+1. Create a milestone-based outcome goal, such as receiving an offer. Enter success criteria describing the real result, motivation, category, date and notes. Add two milestones, set dates, reorder them, save and refresh.
+2. Link an existing task to a milestone. Complete the task and verify the milestone's progress changes. Check the milestones themselves. Even at 100% preparation progress, the goal must remain Active until you choose **Mark achieved → Confirm achieved**. Try Reopen, Pause/Resume and Archive/Restore.
+3. Select a milestone and use **New goal task**. Give it a deadline, save, then click **Schedule** on its row. Calendar should open an event draft linked to that same task. Save/move the block and verify the task count and deadline stay unchanged. Refreshing Calendar should not reopen the draft.
+4. Create a numerical goal with a target of 2,000 USD and starting progress of 500. Use **Log progress** to add 1,500. Verify a total of 2,000 with distinct history entries and no automatic achievement. Remove the 1,500 entry after confirming; the total should return to 500. Entries add amounts rather than replace the total.
+5. Create a consistency goal for four days per week. Link an existing habit and a routine that includes that habit. Complete them for today. That date must count once, even if both sources are complete. The goal counts completed dates in the current Monday–Sunday week, since goal creation, using the currently linked records.
+6. Check active/completed/paused/archived views, category/search filters, upcoming milestones, goal search results and Today goal actions. Verify profile/theme, tasks, routines and habits still work.
+7. Delete a test milestone and verify its tasks remain linked to the goal. Delete a disposable goal after reading the warning: its milestones/history disappear, while the original tasks, habits, routines and calendar events remain.
+8. Sign out and back in; verify metadata, links and history persist. Try a narrow phone window and two real accounts in separate browser profiles; each should see only its own records.
+
+Goal achievement is always explicit. Recommended next actions use existing records; they are not AI-generated. Numerical goals use positive logged amounts and permit corrections through entry removal/re-entry. While amount entries exist, their goal type/unit cannot change. Consistency goals count days rather than sessions; linking different sources recalculates progress from those current links.
 
 ## Enable project deletion
 
@@ -33,7 +58,7 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190001_project_deletion.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190002_goals_milestones.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
@@ -158,4 +183,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 3A adds goal building after approval. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining web stages and the native iOS and Android release plan.
+Stage 3B awaits approval and any additional milestone/connection requirements. Core milestone and link features were explicitly included in Stage 3A. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later analytics stages and the native iOS and Android release plan.

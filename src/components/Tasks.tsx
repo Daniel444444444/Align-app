@@ -6,7 +6,7 @@ import { matchesView, normalizeTask, planViews, sortedTasks, type PlanView, type
 import { errorMessage } from '../lib/supabase'
 import { Empty, IconTile, Modal, Progress } from './ui'
 
-function TaskForm({ task, workspace, save }: { task: Task; workspace: Workspace; save: (task: Task) => Promise<void> }) {
+export function TaskForm({ task, workspace, save }: { task: Task; workspace: Workspace; save: (task: Task) => Promise<void> }) {
   const [draft, setDraft] = useState(task)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -188,6 +188,7 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
               {task.category && <span>{task.category}</span>}
               {task.estimated_minutes && <span>{task.estimated_minutes} min</span>}
               {!projectId && task.project_id && <span>{workspace.projects.find((item) => item.id === task.project_id)?.title}</span>}
+              {task.goal_id && <a href={`#goals/detail?goal=${task.goal_id}`}>{workspace.goals.find(goal => goal.id === task.goal_id)?.title || 'Linked goal'}</a>}
               {task.recurrence_rule && <span><Repeat2 size={12} />{task.recurrence_rule}</span>}
               {scheduled.filter((event) => event.task_id === task.id).slice(0, 2).map((event) =>
                 <a className="task-scheduled" key={event.key} href={`#plan/calendar?date=${event.all_day ? event.start_date : dateKey(new Date(event.starts_at), workspace.preferences.timezone)}`}>Scheduled · {event.all_day ? event.start_date

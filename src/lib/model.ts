@@ -149,7 +149,24 @@ export interface Goal {
   target_value: number | null
   current_value: number
   completed_at: string | null
+  description: string
+  motivation: string
+  category: string
+  kind: 'milestone' | 'numerical' | 'consistency'
+  success_criteria: string
+  unit: string | null
+  notes: string
+  paused_at: string | null
+  archived_at: string | null
+  starts_on: string
+  version: number
+  milestones: Milestone[]
+  habit_ids: string[]
+  routine_ids: string[]
+  history: GoalProgress[]
 }
+export interface Milestone { id: string; title: string; target_date: string | null; completed_at: string | null; position: number }
+export interface GoalProgress { id: string; value: number; notes: string; logged_at: string; entry_kind: 'amount' | 'event'; unit: string | null }
 
 export interface Workspace {
   activityDate: string

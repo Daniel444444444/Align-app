@@ -10,8 +10,8 @@ import { Empty } from './ui'
 function labelDate(date: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))
 }
-export function CalendarScreen({ workspace, now, initialDate, save, onDateChange }: {
-  workspace: Workspace; now: Date; initialDate?: string; save: (mutation: CalendarMutation) => Promise<void>;
+export function CalendarScreen({ workspace, now, initialDate, initialTaskId, save, onDateChange }: {
+  workspace: Workspace; now: Date; initialDate?: string; initialTaskId?: string; save: (mutation: CalendarMutation) => Promise<void>;
   onDateChange: (date: string) => void;
 }) {
   const timezone = workspace.preferences.timezone
@@ -20,9 +20,23 @@ export function CalendarScreen({ workspace, now, initialDate, save, onDateChange
   function setFocus(date: string) { setFocusState(date); onDateChange(date) }
   const [view, setView] = useState<CalendarView>(() => matchMedia('(max-width: 760px)').matches ? 'Agenda' : 'Week')
   const [filter, setFilter] = useState('')
-  const [editor, setEditor] = useState<{ draft: CalendarEvent; occurrence: CalendarOccurrence | null } | null>(null)
+  const [editor, setEditor] = useState<{ draft: CalendarEvent; occurrence: CalendarOccurrence | null } | null>(() => {
+    const task = workspace.tasks.find(item => item.id === initialTaskId)
+    if (!task) return null
+    try {
+      const starts_at = localInstant(initialDate ?? today, '09:00', timezone, true)
+      return { occurrence: null, draft: normalizeEvent({ id: crypto.randomUUID(), title: task.title, category: task.category,
+        starts_at, ends_at: new Date(Date.parse(starts_at) + (task.estimated_minutes ?? 60) * 60000).toISOString(), timezone, task_id: task.id, version: 0 }) }
+    } catch { return null }
+  })
   const [failure, setFailure] = useState('')
   const timeline = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!initialTaskId) return
+    const query = new URLSearchParams(window.location.hash.split('?')[1])
+    query.delete('task')
+    window.history.replaceState(null, '', '#plan/calendar' + (query.size ? '?' + query.toString() : ''))
+  }, [initialTaskId])
   useEffect(() => {
     if (timeline.current) timeline.current.scrollTop = 8 * 54
   }, [focus, view])

@@ -10,9 +10,10 @@ import { nextOccurrence, normalizeTask, type TaskMutation, type TaskActions } fr
 import { type CalendarMutation } from './lib/calendar'
 import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type RoutineActions, type RoutineData } from './lib/routines'
 import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabits, type HabitActions, type HabitData } from './lib/habits'
+import { applyDemoGoal, normalizeGoal, type GoalActions } from './lib/goals'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
-  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck,
+  saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal,
 } from './lib/supabase'
 
 function Feedback({ failure, retry }: { failure?: string; retry?: () => void }) {
@@ -82,7 +83,7 @@ function WorkspaceScreen({ initial, session, account }: {
     result.then((next) => {
       if (active) {
         setWorkspace((current) => ({
-          ...next, preferences: current.preferences, goals: current.goals,
+          ...next, preferences: current.preferences,
           routines: next.routines,
         }))
         setFailure('')
@@ -104,8 +105,9 @@ function WorkspaceScreen({ initial, session, account }: {
     setPendingTask(mutation.task.id)
     try {
       if (userId) {
-        const tasks = await mutateTask(mutation)
-        update((current) => ({ ...current, tasks,
+        const data = await mutateTask(mutation)
+        const tasks = data.tasks
+        update((current) => ({ ...current, tasks, goals: data.goals,
           events: current.events.map((event) => mutation.action === 'delete' && event.task_id === mutation.task.id ? { ...event, task_id: null } : event),
           categories: [...new Set([...current.categories, ...tasks.map((task: Task) => task.category).filter(Boolean)])] }))
       } else {
@@ -133,6 +135,8 @@ function WorkspaceScreen({ initial, session, account }: {
           if (next && !tasks.some((item) => item.recurrence_id === next.recurrence_id && item.due_date === next.due_date)) tasks.push(next)
         }
         update((current) => ({ ...current, tasks,
+          goals: current.goals.map(goal => action === 'complete' && goal.id === task.goal_id && Boolean(task.completed_at) !== Boolean(changed.completed_at)
+            ? { ...goal, history: [...goal.history, { id: crypto.randomUUID(), value: 0, notes: `${changed.completed_at ? 'Task completed: ' : 'Task reopened: '}${task.title}`, logged_at: timestamp, entry_kind: 'event' as const, unit: null }] } : goal),
           events: current.events.map((event) => action === 'delete' && event.task_id === task.id ? { ...event, task_id: null } : event),
           categories: [...new Set([...current.categories, task.category].filter(Boolean))] }))
       }
@@ -221,6 +225,8 @@ function WorkspaceScreen({ initial, session, account }: {
   }
   function updateRoutineData(data: RoutineData) {
     update(current => ({ ...current, routineDefinitions: data.definitions, routines: data.occurrences,
+      goals: current.goals.map(goal => ({ ...goal, routine_ids: goal.routine_ids.filter(id => data.definitions.some(r => r.id === id)),
+        habit_ids: data.habitData ? goal.habit_ids.filter(id => data.habitData!.habits.some(h => h.id === id)) : goal.habit_ids })),
       ...(data.habitData ? { habits: data.habitData.habits, habitLogs: data.habitData.logs, habitRevisions: data.habitData.revisions } : {}),
       categories: [...new Set([...current.categories, ...data.definitions.map(item => item.category).filter(Boolean)])] }))
   }
@@ -228,6 +234,8 @@ function WorkspaceScreen({ initial, session, account }: {
   function currentRoutineData(): RoutineData { return { definitions: workspace.routineDefinitions, occurrences: workspace.routines } }
   function updateHabitData(data: HabitData) {
     update(current => ({ ...current, habits: data.habits, habitLogs: data.logs, habitRevisions: data.revisions,
+      goals: current.goals.map(goal => ({ ...goal, habit_ids: goal.habit_ids.filter(id => data.habits.some(h => h.id === id)),
+        routine_ids: data.routineData ? goal.routine_ids.filter(id => data.routineData!.definitions.some(r => r.id === id)) : goal.routine_ids })),
       ...(data.routineData ? { routines: data.routineData.occurrences, routineDefinitions: data.routineData.definitions } : {}),
       categories: [...new Set([...current.categories, ...data.habits.map(h => h.category).filter(Boolean)])] }))
   }
@@ -251,6 +259,18 @@ function WorkspaceScreen({ initial, session, account }: {
       try {
         updateHabitData(userId ? await persistHabitCheck(check) : syncDemoHabit(currentHabitData(), currentRoutineData(), check, today, new Date().toISOString()))
         setStatus('Habit check-in saved')
+      } finally { mutationLock.current = false }
+    },
+  }
+  const goalActions: GoalActions = {
+    mutate: async mutation => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        const data = userId ? await persistGoal(mutation) : applyDemoGoal(workspace.goals, workspace.tasks, mutation, today, new Date().toISOString())
+        update(current => ({ ...current, goals: data.goals, tasks: data.tasks,
+          categories: [...new Set([...current.categories, ...data.goals.map(g => g.category).filter(Boolean)])] }))
+        setStatus(mutation.action === 'delete' ? 'Goal deleted; linked work kept' : 'Goal saved')
       } finally { mutationLock.current = false }
     },
   }
@@ -305,9 +325,7 @@ function WorkspaceScreen({ initial, session, account }: {
     update((current) => ({
       ...current,
       preferences: { ...personal, name: personal.name.trim() },
-      goals: goal ? [...current.goals.filter((item) => item.id !== 'demo-first-goal'), {
-        id: 'demo-first-goal', title: goal, target_date: null, target_value: null, current_value: 0, completed_at: null,
-      }] : current.goals,
+      goals: goal ? [...current.goals.filter((item) => item.id !== 'demo-first-goal'), normalizeGoal({ id: 'demo-first-goal', title: goal }, today)] : current.goals,
       ...(routine ? (() => {
         const definition = { ...newRoutine(today), title: routine, steps: [] }
         const data = ensureDemoDay({ definitions: [...current.routineDefinitions, definition], occurrences: current.routines }, today, personal.timezone)
@@ -325,6 +343,7 @@ function WorkspaceScreen({ initial, session, account }: {
     taskActions={taskActions}
     routineActions={routineActions}
     habitActions={habitActions}
+    goalActions={goalActions}
     changeCalendar={changeCalendar}
     pendingTask={pendingTask} failure={failure} status={status} toggle={(task) => void toggle(task)} add={add}
     updatePreferences={savePreferences} account={() => {
