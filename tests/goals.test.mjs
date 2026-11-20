@@ -20,6 +20,27 @@ test('preparation task and milestone progress never confirms the outcome automat
   const confirmed = applyDemoGoal([goal], [task], { goal, action: 'complete' }, '2026-11-02', '2026-11-02T20:01:00Z')
   assert.ok(confirmed.goals[0].completed_at)
 })
+test('direct goal tasks count toward preparation and scheduling does not complete them', () => {
+  const milestone = { ...newMilestone(), title: 'Preparation', completed_at: '2026-11-02T20:00Z' }
+  const goal = make({ milestones: [milestone] })
+  const task = { id: randomUUID(), goal_id: goal.id, milestone_id: null, completed_at: null, archived_at: null, title: 'Follow up' }
+  const summary = tasks => goalSummary(goal, { ...workspace, tasks }, '2026-11-02')
+  assert.equal(summary([task]).percent, 50)
+  const scheduled = { ...task }
+  const event = { task_id: task.id, starts_at: '2026-11-02T21:00:00Z', ends_at: '2026-11-02T22:00:00Z' }
+  assert.equal(goalSummary(goal, { ...workspace, tasks: [scheduled], events: [event] }, '2026-11-02').percent, 50)
+  assert.equal(summary([scheduled]).percent, 50)
+  assert.equal(summary([{ ...scheduled, completed_at: '2026-11-02T22:00:00Z' }]).percent, 100)
+  assert.equal(summary([scheduled]).percent, 50)
+  assert.equal(summary([{ ...task, archived_at: '2026-11-02T22:00:00Z' }]).percent, 100)
+  assert.equal(goal.completed_at, null)
+  const taskOnly = { ...goal, milestones: [] }
+  assert.equal(goalSummary(taskOnly, { ...workspace, tasks: [scheduled] }, '2026-11-02').percent, 0)
+  assert.equal(goalSummary(taskOnly, { ...workspace, tasks: [{ ...task, completed_at: '2026-11-02T22:00:00Z' }] }, '2026-11-02').percent, 100)
+  // A task already counted inside a milestone must not count a second time.
+  assert.equal(summary([{ ...task, milestone_id: milestone.id }]).target, 1)
+})
+
 test('numerical goals use actual amount entries and preserve linked tasks on deletion', () => {
   const goal = make({ kind: 'numerical', target_value: 2000, current_value: 900, unit: 'USD' })
   assert.equal(goalSummary(goal, workspace, '2026-11-02').current, 0)

@@ -4,6 +4,8 @@
 
 Dropdown readability follow-up (November 19): gave native selects and popup options explicit theme colors, including goal type and milestone assignment. Production build/type check passed; headless Edge verified computed option colors and keyboard selection in light/dark themes. Manually confirm the opened native popup is readable in your browser. No database changes or additional stage work.
 
+Goal preparation follow-up (November 19): fixed milestone-type goals ignoring tasks linked directly to the goal. Active direct tasks now contribute alongside milestones, without double-counting milestone tasks. Scheduling does not complete a task. Passed 63 automated tests, production build/type check, and a demo Edge workflow showing 50% before/after scheduling, 100% after completion, and 50% after reopening, including refresh persistence and original task identity. Manually recheck the hosted internship goal; no migration is needed. Numerical/consistency measurement and explicitly confirmed goal achievement remain unchanged. Stage 3B has not started.
+
 ## Stage 1 · Foundation
 
 ### Completed

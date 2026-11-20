@@ -39,7 +39,13 @@ export function goalSummary(goal: Goal, workspace: Pick<Workspace, 'tasks' | 'ha
   else if (goal.kind === 'consistency') {
     const date = Temporal.PlainDate.from(today), start = date.subtract({ days: date.dayOfWeek - 1 })
     current = consistencyDates(goal, workspace, start.toString(), start.add({ days: 7 }).toString(), today).length; target = goal.target_value ?? 4
-  } else { target = goal.milestones.length; current = goal.milestones.reduce((sum, milestone) => sum + milestoneProgress(milestone, workspace.tasks).percent / 100, 0) }
+  } else {
+    const milestoneIds = new Set(goal.milestones.map(milestone => milestone.id))
+    const directTasks = workspace.tasks.filter(task => task.goal_id === goal.id && !task.archived_at && (!task.milestone_id || !milestoneIds.has(task.milestone_id)))
+    target = goal.milestones.length + directTasks.length
+    current = goal.milestones.reduce((sum, milestone) => sum + milestoneProgress(milestone, workspace.tasks).percent / 100, 0)
+      + directTasks.filter(task => task.completed_at).length
+  }
   const percent = goal.completed_at ? 100 : target > 0 ? current >= target ? 100 : Math.min(99, Math.round(100 * current / target)) : 0
   const linkedTasks = workspace.tasks.filter(task => task.goal_id === goal.id && !task.archived_at)
   const nextTask = linkedTasks.filter(task => !task.completed_at).sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))[0]
