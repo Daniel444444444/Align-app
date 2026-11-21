@@ -76,7 +76,7 @@ export function Dashboard({ workspace, now, navigate, toggle, pendingTask, routi
   }, [])
   const [modal, setModal] = useState<'priorities' | 'sections' | null>(null), [busy, setBusy] = useState(false), [failure, setFailure] = useState('')
   const [priorityIds, setPriorityIds] = useState<string[]>([]), [hidden, setHidden] = useState<DashboardSection[]>([]), [collapsed, setCollapsed] = useState<DashboardSection[]>([]), [search, setSearch] = useState('')
-  const previews = useMemo(() => data.previews.map(routine => snapshot(routine, date, timezone)), [workspace.routineDefinitions, workspace.routines, date, timezone]) // Read-only projections, never saved.
+  const previews = useMemo(() => data.previews.map(routine => snapshot(routine, date, timezone)), [workspace.routineDefinitions, workspace.routines, date, timezone, today]) // Expire projections at local midnight, before saved occurrences load.
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: timezone }).format(now))
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const goals = workspace.goals.filter(goal => goalState(goal) === 'Active').slice(0, 3)

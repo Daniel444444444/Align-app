@@ -59,6 +59,17 @@ test('date-scoped priorities retain order and do not alter task records or hidde
   assert.equal(dashboardRecords(w, date, date).priorities.length, 0)
   assert.equal(dashboardRecords(base(), date, date).total, 0)
 })
+test('future routine previews expire at local-date rollover without inventing saved occurrences', () => {
+  const w = base(), routine = fromTemplate('morning', date)
+  routine.scheduled_days = [0,1,2,3,4,5,6]; w.routineDefinitions = [routine]
+  assert.equal(dashboardRecords(w, '2026-11-20', date).previews.length, 1)
+  const current = dashboardRecords(w, '2026-11-20', '2026-11-20')
+  assert.equal(current.previews.length, 0); assert.equal(current.routines.length, 0)
+  assert.equal(current.total, 0); assert.equal(w.routines.length, 0)
+  w.routines = [snapshot(routine, '2026-11-20', w.preferences.timezone)]
+  assert.equal(dashboardRecords(w, '2026-11-20', '2026-11-20').routines.length, 1)
+})
+
 test('dashboard calendar selection follows account timezone across local midnight', () => {
   const w = base(); w.events = [normalizeEvent({ id: randomUUID(), title: 'Late', starts_at: '2026-11-20T07:30:00Z', ends_at: '2026-11-20T07:45:00Z' },w.preferences.timezone)]
   assert.equal(dashboardRecords(w,date,date).events.length,1)
