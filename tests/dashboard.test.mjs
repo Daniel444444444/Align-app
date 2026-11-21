@@ -81,7 +81,7 @@ test('dashboard PostgreSQL settings, priority ownership, versions and isolation'
   const owner = id => db.exec(`set role authenticated;set request.jwt.claim.sub='${id}'`)
   const save = change => db.query('select public.save_dashboard($1::jsonb) as data',[JSON.stringify(change)]).then(result=>result.rows[0].data)
   try {
-    await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
+    await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
     for(const file of (await readdir(new URL('../supabase/migrations/',import.meta.url))).sort()) await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'))
     for(const [id,tid] of [[alice,a],[blair,b]]){await owner(id);await db.query("select public.finish_onboarding('Casey','','','','','America/Los_Angeles','system','','')");await db.query('insert into public.tasks(id,user_id,title)values($1,$2,$3)',[tid,id,'Original task'])}
     await owner(alice)

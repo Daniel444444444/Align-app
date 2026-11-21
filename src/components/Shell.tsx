@@ -21,6 +21,7 @@ const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ defau
 const HabitsScreen = lazy(() => import('./Habits').then((module) => ({ default: module.HabitsScreen })))
 const GoalsScreen = lazy(() => import('./Goals').then((module) => ({ default: module.GoalsScreen })))
 const AnalyticsScreen = lazy(() => import('./Analytics').then((module) => ({ default: module.AnalyticsScreen })))
+const AIAssistant = lazy(() => import('./AIAssistant').then((module) => ({ default: module.AIAssistant })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -236,6 +237,7 @@ export function Shell(props: ShellProps) {
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
             <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} />
           </Suspense>
+          : section === 'AI' ? <Suspense fallback={<p className="muted" role="status">Loading your assistant…</p>}><AIAssistant demo={demo} /></Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>
     </div>

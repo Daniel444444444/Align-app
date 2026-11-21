@@ -59,7 +59,7 @@ test('routine database snapshots, transactions, history and owner isolation', as
     [occurrence.id, action, occurrence.version, step, checked])).rows[0].data
   let today, definition, data, occurrence
   try {
-    await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+    await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
     for (const file of (await readdir(new URL('../supabase/migrations/', import.meta.url))).sort()) await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'))

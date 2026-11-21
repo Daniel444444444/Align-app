@@ -1,0 +1,5 @@
+project_id = "align"
+
+[functions.align-ai]
+# The handler validates every bearer token through Supabase Auth before any access.
+verify_jwt = false

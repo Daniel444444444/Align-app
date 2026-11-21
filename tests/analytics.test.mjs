@@ -94,7 +94,7 @@ test('analytics completion facts migration, snapshots and account isolation', as
   const owner=id=>db.exec(`set role authenticated;set request.jwt.claim.sub='${id}'`)
   const facts=async()=> (await db.query('select public.analytics_task_records() as rows')).rows[0].rows
   try{
-    await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
+    await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
     for(const file of(await readdir(new URL('../supabase/migrations/',import.meta.url))).sort()){
       if(file.endsWith('progress_analytics.sql'))await db.query("insert into public.tasks(id,user_id,title,completed_at,due_date)values($1,$2,'Old completion','2026-11-01T20:00Z','2026-11-01')",[legacy,alice])
       await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'))

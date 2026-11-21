@@ -1,8 +1,67 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard and Stage 3C Progress Analytics.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard, Analytics and the Stage 4A AI assistant foundation.
 
-If your dashboard already works, continue with Stage 3C below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+If Analytics already works, continue with Stage 4A below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+
+## Enable Stage 4A in your existing Supabase project
+
+There are two required setup steps: **one new SQL migration** and **deploying the AI server function**. An OpenAI account/key is optional until you want real AI replies. Without it, the deployed function clearly labels its sample replies.
+
+### 1. Run the new AI migration once
+
+Open PowerShell and run:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611210001_ai_foundation.sql"
+```
+
+In Notepad press **Ctrl+A**, then **Ctrl+C**. In your existing **Supabase → SQL Editor → New query**, paste with **Ctrl+V**, then click **Run** once. Expect **Success. No rows returned.** This adds chat controls and restricts direct assistant/proposal writes; it does not delete planner records. If it already succeeded, skip it. Do not rerun earlier successful migrations. Keep the full text of any actual `ERROR:` message.
+
+### 2. Deploy the server function
+
+Use PowerShell in the project folder. Run these lines separately:
+
+```powershell
+cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+npx.cmd supabase@latest login
+```
+
+If asked to install the CLI, answer **Y**. Follow the browser sign-in instructions for your Supabase account. Do not paste access tokens into this chat.
+
+Find your **project reference** under Supabase project settings, or in your project URL: for `https://abcdefghijkl.supabase.co`, the reference is `abcdefghijkl`. Replace `YOUR_PROJECT_REF` below with your own reference, then run:
+
+```powershell
+npx.cmd supabase@latest functions deploy align-ai --remote YOUR_PROJECT_REF --use-api --no-verify-jwt
+```
+
+Check the displayed target is your existing Align project, and confirm the deployment if asked. `--use-api` bundles on the server without requiring Docker. The gateway flag is needed for modern keys; the function itself still checks every user's session through Supabase Auth before reading context or creating chat messages. Never remove that handler check. [Supabase deployment reference](https://supabase.com/docs/reference/cli/supabase-functions-deploy)
+
+The function accepts `http://localhost:5173` and `http://127.0.0.1:5173` by default. If Align opens at another port/address, go to **Supabase → Edge Functions → Secrets**, add `ALIGN_ALLOWED_ORIGINS`, and set its value to the exact app origin (for example `http://localhost:5174`). Multiple origins are comma-separated; omit URL paths and trailing slashes. Add your eventual hosted origin there before launch. [Function environment variables](https://supabase.com/docs/guides/functions/secrets)
+
+Supabase supplies the server's database keys automatically; the code supports new named key dictionaries and legacy keys. You do not put these server keys in `.env.local`. After deployment, restart Align with **Ctrl+C**, answer **Y** if asked, then run `npm.cmd run dev`. Open **Align AI** and send a message. With no provider key you should see **Demo · no live AI** and **Sample response · no live AI**, while real account conversations still persist in Supabase.
+
+### 3. Optional: enable real AI replies
+
+1. Open the [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart) and sign into/create an API account. Create an API project/key and check the API billing/credits page; do not assume your chat subscription supplies a server key or unlimited API usage.
+2. Review the current [model pricing](https://developers.openai.com/api/docs/models/gpt-6-luna), set budget/usage alerts where available and monitor charges. The default is efficient `gpt-6-luna` with reasoning disabled for routine requests. App request limits reduce use but are not a dollar-denominated spending guarantee. Supabase usage is subject to your Supabase plan too.
+3. In **Supabase → Edge Functions → Secrets**, add `OPENAI_API_KEY` and paste the API key into its value. This is a **server secret**. Never put it in a `VITE_` variable, browser code, Git, this chat or the frontend `.env.local` file. Do not paste it into a PowerShell command that will save it in shell history.
+4. Optionally add `ALIGN_AI_MODEL` to select another Responses-compatible model that supports `reasoning.effort=none`. Otherwise keep the default. Reload the AI screen or click **Check service again** when shown; redeploy if a changed secret has not taken effect. You should see **AI-generated replies** and incremental text while the reply is being generated.
+
+The implementation uses the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/streaming-responses) with `store:false`, bounded context and output, and no planner tools. This setting does not claim a special provider data-retention agreement; review the provider's account/data controls for your needs. For optional local function serving, server-only variable placeholders are in `supabase/functions/.env.example`; actual `.env` files remain ignored.
+
+## Manually verify Stage 4A
+
+1. Open **Align AI**. Click **+** next to **Conversations**, choose a suggested prompt or type a message, then send. Verify the reply is clearly labeled sample or AI-generated. Sample mode must never pretend to analyze your records or use a live model.
+2. With real AI enabled, confirm loading/streaming indicators appear. Try **Stop reply**, then **Retry message**. Retry a failed request and confirm the original user message is not duplicated. You may need to wait briefly if an interrupted reply is still pending. Test a temporary service/provider failure only with a disposable setup, not by sharing your key.
+3. Refresh, open the saved conversation from the history list, then sign out/back in and reopen it. Messages and sharing settings should remain. Use **New conversation** for another thread. On phones, expand **Conversations** to see the list. Older messages load through **Load older messages**.
+4. Open **Sharing settings**. Planning sources start off. With all sources off, ask about your schedule; live AI must not invent saved commitments. Enable **Tasks** or another chosen source and ask a related question. Only authorized bounded titles/dates/targets should be available. Do not put actual secrets in test records. Descriptions, notes, journals, routine instructions and wellness logs are never retrieved automatically.
+5. Turn a source off and send another message. That source is not freshly retrieved, and earlier turns that used it are excluded from future history. For complete separation from earlier chat content, disable **Earlier messages** or start a new conversation. Old visible messages remain until you delete the conversation.
+6. Ask it to save a task or change your schedule. It should explain that this chat is advice-only. Verify Tasks/Calendar/Routines/Habits/Goals remain unchanged. Proposal generation and saving are not part of Stage 4A.
+7. Sign into a second account in a different browser/profile. It must not see the first account's conversations, messages or planning context. Signed-out requests must be rejected. Check narrow phone layouts, keyboard input, Shift+Enter and the conversation list.
+8. Delete a disposable conversation after reading the confirmation. Its messages should disappear while planner records remain. A reply in progress must finish/stop before deletion.
+
+Limits: five attempts/minute, fifty/day (UTC), one active reply/account, up to five attempts per message, 4,000 input characters, bounded recent history/context and a 45-second provider timeout. Replies count as saved only after finalization; partial/interrupted output is not a completed saved reply. You can keep using explicitly labeled samples without enabling OpenAI billing. Actual hosted deployment, email/session behavior and live-model answer quality still require your real-account verification.
 
 ## Enable Stage 3C in your existing Supabase project
 
@@ -109,7 +168,7 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611200001_progress_analytics.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611210001_ai_foundation.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
@@ -234,4 +293,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 3C is implemented and awaits approval after hosted setup/manual checks. Stage 4A has not started. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later verification stages and the native iOS and Android release plan.
+Stage 4A is implemented and awaits hosted setup/manual approval. Stage 4B has not started. The Analytics weekly download remains JSON as requested. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later AI proposals, verification stages and the native iOS and Android release plan.

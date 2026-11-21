@@ -742,3 +742,44 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 @media (max-width: 650px) { .analytics-metrics, .analytics-detail-grid, .analytics-goals { grid-template-columns: minmax(0,1fr); } .analytics-section .panel-heading { flex-wrap: wrap; } .analytics-section .panel-heading > select { width: 100%; } }
 .analytics-plot { overflow-x: auto; margin-top: 10px; }
 .analytics-plot svg { min-width: 760px; }
+
+.ai-layout { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 18px; align-items: start; }
+.ai-notice { padding: 12px 15px; background: var(--violet-bg); color: var(--violet-text); border-radius: 10px; font-size: 13px; margin-bottom: 15px; }
+.ai-history { position: sticky; top: 85px; max-height: calc(100dvh - 110px); overflow-y: auto; }
+.ai-history ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.ai-history li > button { width: 100%; text-align: left; display: grid; gap: 5px; padding: 10px; border-radius: 9px; color: var(--text); background: var(--soft); }
+.ai-history li > button[aria-current="page"] { background: var(--violet-bg); color: var(--violet-text); }
+.ai-history strong { overflow-wrap: anywhere; font-size: 13px; }
+.ai-history small { font-size: 11px; color: var(--muted); }
+.ai-chat { min-width: 0; }
+.ai-chat > .panel-heading { flex-wrap: wrap; }
+.ai-chat > .panel-heading h2 { flex: 1; overflow-wrap: anywhere; }
+.ai-privacy { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 18px; }
+.ai-privacy summary { display: flex; gap: 7px; align-items: center; cursor: pointer; font-weight: 650; padding: 3px 0; }
+.ai-privacy .muted { margin: 10px 0; font-size: 12px; }
+.ai-sharing-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 7px 0 12px; }
+.ai-messages { min-height: 240px; max-height: 65dvh; overflow-y: auto; padding: 3px; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
+.ai-message { width: min(94%,700px); padding: 14px 16px; border: 1px solid var(--border); border-radius: 13px; align-self: flex-start; background: var(--soft); overflow-wrap: anywhere; }
+.ai-message.user { align-self: flex-end; background: var(--violet-bg); }
+.ai-message p { white-space: pre-wrap; font-size: 14px; line-height: 1.7; }
+.ai-message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 7px; }
+.ai-message strong { font-size: 12px; }
+.ai-message time, .ai-message-sources { color: var(--muted); font-size: 10px; }
+.ai-message-sources { display: block; margin-top: 9px; }
+.ai-message [role="status"] { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+.ai-empty { text-align: center; padding: 25px 5px; color: var(--muted); }
+.ai-empty > svg { margin: 0 auto 15px; color: var(--accent-text); }
+.ai-prompts { display: grid; gap: 9px; margin: 22px auto 0; max-width: 480px; }
+.ai-prompts .button { white-space: normal; min-height: 45px; padding-block: 8px; }
+.ai-compose { display: grid; gap: 9px; border-top: 1px solid var(--border); margin-top: 17px; padding-top: 15px; }
+.ai-compose textarea { width: 100%; min-height: 90px; max-height: 240px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--soft); color: var(--text); font: inherit; font-size: 14px; }
+.ai-compose-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; }
+.ai-compose-actions .muted { font-size: 11px; }
+.ai-retry { margin-top: 12px; }
+.ai-footer { display: flex; gap: 5px; align-items: flex-start; margin-top: 12px; }
+.ai-footer svg { flex-shrink: 0; }
+.ai-spinner { animation: ai-spin 1s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (max-width: 950px) { .ai-layout { grid-template-columns: minmax(0,1fr); } .ai-history { position: static; max-height: 300px; } .ai-history .panel-heading { margin-bottom: 4px; } }
+@media (max-width: 600px) { .ai-sharing-options { grid-template-columns: minmax(0,1fr); } .ai-message { width: 100%; padding: 12px; } .ai-messages { max-height: 58dvh; } }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation: none; } }

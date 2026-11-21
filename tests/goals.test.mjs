@@ -76,7 +76,7 @@ test('goal transactions, links, history and account isolation', async suite => {
   const mutate = async (action, goal, data = {}) => (await db.query('select public.mutate_goal($1,$2::jsonb,$3::jsonb) as data', [action, JSON.stringify(goal), JSON.stringify(data)])).rows[0].data
   let goal, numerical, consistency, task, habit, routine, today
   try {
-    await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+    await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);
       create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
     for (const file of (await readdir(new URL('../supabase/migrations/', import.meta.url))).sort()) {
