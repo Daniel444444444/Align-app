@@ -20,6 +20,7 @@ const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ defau
 const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ default: module.RoutinesScreen })))
 const HabitsScreen = lazy(() => import('./Habits').then((module) => ({ default: module.HabitsScreen })))
 const GoalsScreen = lazy(() => import('./Goals').then((module) => ({ default: module.GoalsScreen })))
+const AnalyticsScreen = lazy(() => import('./Analytics').then((module) => ({ default: module.AnalyticsScreen })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -93,7 +94,7 @@ export function Shell(props: ShellProps) {
   const [planView, setPlanView] = useState<PlanView>('Today')
   const [planReset, setPlanReset] = useState(0)
   const [planTab, setPlanTab] = useState<'tasks' | 'calendar'>(() => window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-  const [goalsTab, setGoalsTab] = useState<'goals' | 'routines' | 'habits'>(() => window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+  const [goalsTab, setGoalsTab] = useState<'goals' | 'routines' | 'habits' | 'analytics'>(() => window.location.hash.startsWith('#goals/analytics') ? 'analytics' : window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
   const [routineFocus, setRoutineFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
   const [routineDate, setRoutineDate] = useState(() => calendarHashDate())
   const [goalFocus, setGoalFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('goal') ?? undefined)
@@ -109,7 +110,8 @@ export function Shell(props: ShellProps) {
     function change() {
       setSection(currentSection())
       setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
-      setGoalsTab(window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+      setGoalsTab(window.location.hash.startsWith('#goals/analytics') ? 'analytics' : window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
+      if (window.location.hash.startsWith('#plan/tasks?task=')) setPlanReset(current => current + 1)
       setRoutineFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
       setRoutineDate(calendarHashDate())
       setGoalFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('goal') ?? undefined)
@@ -214,12 +216,16 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={goalsTab === 'goals'} className={goalsTab === 'goals' ? 'active' : ''} onClick={() => { setGoalsTab('goals'); window.location.hash = 'goals' }}>Goals</button>
           <button aria-pressed={goalsTab === 'routines'} className={goalsTab === 'routines' ? 'active' : ''} onClick={() => openRoutine()}>Routines</button>
           <button aria-pressed={goalsTab === 'habits'} className={goalsTab === 'habits' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/habits' }}>Habits</button>
+          <button aria-pressed={goalsTab === 'analytics'} className={goalsTab === 'analytics' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/analytics' }}>Analytics</button>
         </div>}
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} navigate={navigate} saveDashboard={props.saveDashboard} quickAdd={() => setModal('add')} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} initialTaskId={calendarTask} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
                 selectView={setPlanView} toggle={toggle} pendingTask={pendingTask} actions={props.taskActions} />}
+          </Suspense>
+          : section === 'Goals' && goalsTab === 'analytics' ? <Suspense fallback={<p className="muted" role="status">Loading analytics…</p>}>
+            <AnalyticsScreen workspace={workspace} now={now} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'goals' ? <Suspense fallback={<p className="muted" role="status">Loading goals…</p>}>
             <GoalsScreen workspace={workspace} now={now} initialId={goalFocus} select={openGoal} actions={props.goalActions} taskActions={props.taskActions} habitActions={props.habitActions} toggle={toggle} pendingTask={pendingTask} schedule={scheduleGoalTask} openRoutine={openRoutine} />
@@ -265,6 +271,7 @@ export function Shell(props: ShellProps) {
         close()
       }} />
       <div className="settings-footer">
+        <button className="text-button" onClick={() => { close(); window.location.hash = 'goals/analytics' }}>Analytics <ChevronRight size={15} /></button>
         {previewOnboarding && <button className="text-button" onClick={previewOnboarding}>Preview onboarding</button>}
         <button className="text-button" onClick={() => { close(); account() }}>
           {demo ? <LogIn size={17} /> : <LogOut size={17} />}{demo ? 'Account access' : 'Sign out'}

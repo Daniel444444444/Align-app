@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Archive, ArrowLeft, Check, Folder, FolderPlus, Pencil, Plus, Repeat2, Search, Trash2, X } from 'lucide-react'
 import { dateKey, displayDate, eventTime, type Project, type Task, type Workspace } from '../lib/model'
 import { addDays, expandEvents } from '../lib/calendar'
@@ -103,7 +103,11 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
   const [category, setCategory] = useState('')
   const [priority, setPriority] = useState('')
   const [sort, setSort] = useState('Due date')
-  const [editor, setEditor] = useState<Task | null>(null)
+  const [editor, setEditor] = useState<Task | null>(() => workspace.tasks.find(task => task.id === new URLSearchParams(location.hash.split('?')[1]).get('task')) ?? null)
+  useEffect(() => {
+    const query = new URLSearchParams(location.hash.split('?')[1]); if (!query.has('task')) return
+    query.delete('task'); history.replaceState(null, '', '#plan/tasks' + (query.size ? '?' + query.toString() : ''))
+  }, [])
   const [projectEditor, setProjectEditor] = useState<Project | null>(null)
   const [deletingProject, setDeletingProject] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState<Task | null>(null)

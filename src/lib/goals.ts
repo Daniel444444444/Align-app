@@ -1,9 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { habitDay } from './habits'
 import type { Goal, Milestone, Task, Workspace } from './model'
+import type { TaskCompletionFact } from './analytics'
 
 export interface GoalMutation { action: 'save' | 'pause' | 'resume' | 'complete' | 'reopen' | 'archive' | 'restore' | 'delete' | 'milestone' | 'log' | 'remove_log' | 'link_task' | 'unlink_task' | 'new_task'; goal: Goal; data?: Record<string, unknown> }
-export interface GoalData { goals: Goal[]; tasks: Task[] }
+export interface GoalData { goals: Goal[]; tasks: Task[]; task_facts?: TaskCompletionFact[] }
 export interface GoalActions { mutate: (mutation: GoalMutation) => Promise<void> }
 export function newMilestone(): Milestone { return { id: crypto.randomUUID(), title: '', target_date: null, completed_at: null, position: 0 } }
 export function normalizeGoal(goal: Partial<Goal> & Pick<Goal, 'id' | 'title'>, date: string): Goal {

@@ -1,5 +1,6 @@
 import { habitDay, weekProgress } from './habits'
 import type { DashboardData } from './dashboard'
+import type { TaskCompletionFact } from './analytics'
 
 export type Theme = 'system' | 'light' | 'dark'
 export type Priority = 'High' | 'Medium' | 'Low'
@@ -170,6 +171,7 @@ export interface Milestone { id: string; title: string; target_date: string | nu
 export interface GoalProgress { id: string; value: number; notes: string; logged_at: string; entry_kind: 'amount' | 'event'; unit: string | null }
 
 export interface Workspace {
+  taskFacts?: TaskCompletionFact[]
   dashboard?: DashboardData
   activityDate: string
   preferences: Preferences

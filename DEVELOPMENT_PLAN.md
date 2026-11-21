@@ -1,6 +1,6 @@
 # Align development plan
 
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stages 3A and the user's revised Stage 3B connected Today dashboard are implemented and locally verified on November 19, 2026. Hosted setup and manual checks remain below. Stage 3C requires separate approval. Earlier dated stage reviews are retained as historical records.
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines the product requirements. Stages 3A–3C are implemented; Progress Analytics was locally verified on November 20, 2026. Hosted setup and manual checks remain below. Stage 4A and later work require separate approval. Earlier dated stage reviews are retained as historical records.
 
 Dropdown readability follow-up (November 19): gave native selects and popup options explicit theme colors, including goal type and milestone assignment. Production build/type check passed; headless Edge verified computed option colors and keyboard selection in light/dark themes. Manually confirm the opened native popup is readable in your browser. No database changes or additional stage work.
 
@@ -256,7 +256,26 @@ The user explicitly replaced the earlier milestone follow-up roadmap item with a
 
 ### 3C · Progress history and analytics
 
-- Record goal progress and show separate weekly trends for task completions, routines, habit consistency, goal progress, and focus time. Populate focus trends from actual focus sessions as they become available.
+#### Completed
+
+- Added lazy Analytics navigation under Goals and profile settings. Weekly/monthly presets and inclusive custom ranges (up to 366 days, capped at today) drive task completions, on-time comparisons, routine step rates, habit consistency, category summaries and daily/weekly/monthly activity charts. Exact-value tables, labeled/differently styled chart lines and keyboard-scrollable phone plots provide alternatives to color-only charts. Invalid ranges and missing denominators have explicit states.
+- Added `202611200001_progress_analytics.sql` with owner-scoped completion facts, an owner/task key and composite foreign key, RLS, an invoker capture trigger and `analytics_task_records`. New completions capture deadline/category/title/timezone/local date; metadata edits do not rewrite them. Reopening retracts a completion, re-completing makes one new current fact, and deletion cascades. Existing completed tasks are backfilled as real completions with unknown original deadlines, excluded from on-time calculations. The compatible task wrapper returns canonical facts atomically.
+- Routine rates use actual non-skipped snapshot steps, reporting skipped/fully completed checklists separately. Missing historical occurrences are unknown, not created or assumed failures. Habit consistency respects historical rules and actual weekly quotas, excludes rest days, and separates unfinished today/open weeks/custom boundary weeks from finished-period percentages. Newly started weekly habits cap targets to available scheduled dates.
+- Reused current goal/milestone helpers for clearly labeled current snapshots; numerical history charts use actual retained logs/opening balances and begin no earlier than goal creation. Other goal types display saved event history without inventing past percentages. Linked task/habit/routine/goal records open their original screens; completion updates shared state and recalculates charts.
+- Added portable `weeklyStatistics` with schema version, definitions, denominators, current goal/milestone state, separate activity/category units, open periods and unavailable/null contracts for future focus, screen-time, mood and sleep metrics. The user can download this current-week JSON locally; no AI provider or Stage 4A functionality is implemented. There is no combined life score.
+
+#### Verification
+
+- Passed all 88 automated tests, including 16 new analytics domain/PostgreSQL checks and every prior module regression. Covered empty/range errors, future clamping, captured vs unknown deadlines, reopening/deletion, immutable metadata/timezones, timestamp equivalence, partial/skipped routines, four-per-week targets, rest days, historical habit rules, new accounts/partial weeks, end-of-week creation, bucket/category totals, numerical history and pre-creation dates, all goal types, structured summary and owner/anonymous isolation.
+- Strict TypeScript and production build passed. Analytics is a lazy chunk; the existing initial bundle advisory remains approximately 716 kB / 208 kB gzip. The temporary Oxlint run was attempted but Windows Application Control still blocks its native binding. Lint is not claimed as passed; no dependency changes or control bypass were made.
+- Local Edge with simulated authentication and the actual migrations/RPCs in isolated PostgreSQL passed old-deadline exclusion, known 4/4 weekly habit consistency, weekly/monthly/custom/invalid date filters, exact chart tables, summary JSON download, immediate task/routine completion updates, captured on-time results after deadline editing, original source links, numerical history/reload, profile entry, a second account's honest empty state, and no unexpected API/browser errors. Verified widths 320/390/768/1440 and visually inspected desktop light/phone dark. Live hosted records were not accessed.
+
+#### Remaining setup and known limits
+
+- Run only the new `202611200001_progress_analytics.sql` once after earlier successful migrations, then restart/refresh Align. Earlier successful dashboard/goal queries must not be repeated. No new environment configuration is needed. Follow the README Stage 3C manual checklist with the real account; hosted persistence/cross-device behavior remain manual verification.
+- On-time percentages cannot reconstruct original deadlines for older completions. Counts reflect retained current completion records; reopening/deleting retracts them. Historical category metadata for backfilled tasks is the current retained metadata. Snapshot task dates retain their recorded timezone; routine/habit dates retain stored local dates; goal log dates use the current account timezone.
+- Habit headline consistency excludes unfinished/partial periods, so a new account or current week with only weekly habits may correctly show “Not enough data.” Its in-progress check-ins remain visible below. Routine coverage is limited to saved occurrences. Current goal/milestone snapshots are not historical reconstructions. Numerical corrections retract removed entries.
+- History currently loads with the workspace without pagination; custom analytics ranges are limited to one year for computation. Future health/focus metrics remain unavailable rather than fabricated. Stage 3C is ready for approval after hosted setup/manual checks, with the lint environment limitation noted. Stage 4A has not started.
 
 ### 3D · Cross-feature verification
 

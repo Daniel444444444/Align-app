@@ -6,6 +6,7 @@ import { summarizeOccurrence, type RoutineData, type RoutineMutation, type Routi
 import { normalizeHabit, type HabitData, type HabitMutation, type HabitCheck } from './habits'
 import { normalizeGoal, type GoalMutation, type GoalData } from './goals'
 import type { DashboardData, DashboardMutation } from './dashboard'
+import type { TaskCompletionFact } from './analytics'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -36,7 +37,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611190003_connected_dashboard.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611200001_progress_analytics.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -78,7 +79,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
   const utcMidnight = Date.parse(`${today}T00:00:00Z`)
   const earliest = new Date(utcMidnight - 86_400_000).toISOString()
   const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
-  const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard] = await Promise.all([
+  const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard, taskFacts] = await Promise.all([
     client.rpc('task_records'),
     client.rpc('calendar_records'),
     client.rpc('routine_records'),
@@ -90,13 +91,15 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
     client.from('categories').select('title').eq('user_id', userId).order('title'),
     client.rpc('dashboard_records'),
+    client.rpc('analytics_task_records'),
   ])
-  for (const result of [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard]) {
+  for (const result of [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard, taskFacts]) {
     if (result.error) throw result.error
   }
   const habitData = normalizeHabitData(habits.data, today)
   return {
     activityDate: today,
+    taskFacts: (taskFacts.data ?? []) as TaskCompletionFact[],
     dashboard: dashboard.data as DashboardData,
     preferences,
     tasks: (tasks.data ?? []).map(normalizeTask),
@@ -140,7 +143,7 @@ export async function mutateTask(mutation: TaskMutation): Promise<GoalData> {
     p_step_id: mutation.stepId ?? null, p_completed: mutation.completed ?? null,
   })
   if (error) throw error
-  return { tasks: data.tasks.map(normalizeTask), goals: data.goals.map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, '1970-01-01')) }
+  return { tasks: data.tasks.map(normalizeTask), goals: data.goals.map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, '1970-01-01')), task_facts: data.task_facts as TaskCompletionFact[] }
 }
 export async function persistGoal(mutation: GoalMutation): Promise<GoalData> {
   const { data, error } = await backend().rpc('mutate_goal', { p_action: mutation.action, p_goal: mutation.goal, p_data: mutation.data ?? {} })

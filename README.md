@@ -1,8 +1,34 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals with milestones and logged progress, and the connected Stage 3B Today dashboard.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard and Stage 3C Progress Analytics.
 
-If your goals already work, continue with Stage 3B below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+If your dashboard already works, continue with Stage 3C below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+
+## Enable Stage 3C in your existing Supabase project
+
+This is a **new analytics migration**, separate from the dashboard query. Open it in PowerShell:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611200001_progress_analytics.sql"
+```
+
+In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your existing **Supabase → SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. Expect **Success. No rows returned.** This adds completion tracking and imports only your existing completed tasks; it does not delete your tasks or create sample activities. Skip this file if it already succeeded, and do not rerun earlier successful migrations. Keep the full text of any actual `ERROR:` message.
+
+Restart Align: press **Ctrl+C** in its PowerShell window, answer **Y** if asked, run `npm.cmd run dev`, and keep that window open. Open the printed address and sign in. Find **Goals → Analytics**, or **Profile and settings → Analytics**. No new environment variables are needed.
+
+## Manually verify Stage 3C
+
+1. Open Analytics. Try **This week**, **This month** and **Custom range**. Apply a past range, an empty range and a start date after the end date. You should see actual data, honest empty states or a clear validation message. Future dates are excluded; the limit is 366 days.
+2. Create a task due today, complete it on Today and return to Analytics. Its completed count and activity chart should increase once. Because this completion was recorded after the new migration, it should enter the on-time comparison. Reopen it and verify the count retracts. Older completions may show “Original deadline unknown” and stay out of the on-time percentage.
+3. Complete a task with an earlier deadline and check its “After deadline” label under **Completed tasks and recorded checklists**. Change that completed task's deadline to a later date through its task link. Its captured on-time result must stay unchanged. Uncheck/re-complete only if you intend to record a new completion.
+4. Check one routine step, then return to Analytics. Its step count/rate should update. Try a linked habit step and confirm its actual habit activity updates too. Skipped checklists are reported separately; missing old checklists are not invented.
+5. Check **Habit targets and partial periods**. A four-workout weekly target requires four completed dates, not seven. Current/open weeks and today appear as in progress, excluded from the finished-period consistency rate. A newly created account can correctly show **Not enough data**. Use a range covering a fully finished week if you already have that history; do not fabricate old records just to test it.
+6. Try **Group by → Day / Week / Month** and **View chart data**. Verify the category table matches the separate task, routine-step and habit counts. On a phone, swipe charts sideways or use the exact-value tables.
+7. Open a task, habit, routine occurrence and goal through their analytics links; verify each opens the existing record. Check current goal/milestone percentages match Goals. Add a numerical goal progress entry and verify its logged-balance chart changes; removing that entry should retract it. Current goal snapshots are labeled separately from the historical date filter.
+8. Click **Download weekly summary** and open the downloaded JSON file. It should contain actual weekly counts and definitions, with unavailable future metrics set to null. This stays on your computer and does not contact an AI provider.
+9. Refresh and sign out/back in to check persistence. Try a second account in a different browser/profile; its Analytics must show only its own records. New/empty accounts must not show demo statistics.
+
+Task counts represent retained current completions; reopening/deleting retracts them. Routine rates describe recorded checklists. Habit consistency uses finished days/full finished weeks, with rest days excluded. Goal and milestone cards show current saved state; historical milestone percentages are not reconstructed. Focus time, screen time, mood and sleep remain future features.
 
 ## Enable Stage 3B in your existing Supabase project
 
@@ -83,7 +109,7 @@ Tabs and windows in the same browser profile share a Supabase login. Use a separ
 
 ## Enable real accounts
 
-1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611190003_connected_dashboard.sql`.
+1. Create a Supabase project. In **SQL Editor → New query**, run each file from `supabase/migrations` once in filename order. If you already applied a migration, skip that file. The newest migration is `202611200001_progress_analytics.sql`.
 2. Copy `.env.example` to `.env.local` in this folder. Enter the HTTPS project URL and the **publishable** key from the Supabase dashboard. The key starts with `sb_publishable_`. HTTP is supported for local Supabase on `localhost`, `127.0.0.1`, or `[::1]`. Keep service-role and secret keys out of frontend files. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. In **Authentication → URL Configuration**, set the **Site URL** to the exact local address you use and add that address to **Redirect URLs**. For example, use `http://localhost:5173` in both places if that is the address you open. Keep email signups and email confirmation enabled. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 4. Restart the development server. Open the app, choose **Create an account**, and confirm the email to enter onboarding. A real account starts with your own saved records.
@@ -208,4 +234,4 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 3B is implemented and awaits approval after hosted setup/manual checks. Stage 3C has not started. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later analytics stages and the native iOS and Android release plan.
+Stage 3C is implemented and awaits approval after hosted setup/manual checks. Stage 4A has not started. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later verification stages and the native iOS and Android release plan.

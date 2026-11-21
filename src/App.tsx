@@ -12,6 +12,7 @@ import { applyDemoRoutine, applyDemoCompletion, ensureDemoDay, newRoutine, type 
 import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabits, type HabitActions, type HabitData } from './lib/habits'
 import { applyDemoGoal, normalizeGoal, type GoalActions } from './lib/goals'
 import { applyDemoDashboard, emptyDashboard, type DashboardMutation } from './lib/dashboard'
+import { updateDemoTaskFacts } from './lib/analytics'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -108,7 +109,7 @@ function WorkspaceScreen({ initial, session, account }: {
       if (userId) {
         const data = await mutateTask(mutation)
         const tasks = data.tasks
-        update((current) => ({ ...current, tasks, goals: data.goals,
+        update((current) => ({ ...current, tasks, goals: data.goals, taskFacts: data.task_facts ?? current.taskFacts,
           events: current.events.map((event) => mutation.action === 'delete' && event.task_id === mutation.task.id ? { ...event, task_id: null } : event),
           categories: [...new Set([...current.categories, ...tasks.map((task: Task) => task.category).filter(Boolean)])] }))
       } else {
@@ -135,7 +136,7 @@ function WorkspaceScreen({ initial, session, account }: {
           const next = nextOccurrence(task)
           if (next && !tasks.some((item) => item.recurrence_id === next.recurrence_id && item.due_date === next.due_date)) tasks.push(next)
         }
-        update((current) => ({ ...current, tasks,
+        update((current) => ({ ...current, tasks, taskFacts: updateDemoTaskFacts(current, tasks),
           goals: current.goals.map(goal => action === 'complete' && goal.id === task.goal_id && Boolean(task.completed_at) !== Boolean(changed.completed_at)
             ? { ...goal, history: [...goal.history, { id: crypto.randomUUID(), value: 0, notes: `${changed.completed_at ? 'Task completed: ' : 'Task reopened: '}${task.title}`, logged_at: timestamp, entry_kind: 'event' as const, unit: null }] } : goal),
           events: current.events.map((event) => action === 'delete' && event.task_id === task.id ? { ...event, task_id: null } : event),
