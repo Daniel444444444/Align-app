@@ -32,7 +32,7 @@ If asked to install the CLI, answer **Y**. Follow the browser sign-in instructio
 Find your **project reference** under Supabase project settings, or in your project URL: for `https://abcdefghijkl.supabase.co`, the reference is `abcdefghijkl`. Replace `YOUR_PROJECT_REF` below with your own reference, then run:
 
 ```powershell
-npx.cmd supabase@latest functions deploy align-ai --remote YOUR_PROJECT_REF --use-api --no-verify-jwt
+npx.cmd supabase@latest functions deploy align-ai --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
 ```
 
 Check the displayed target is your existing Align project, and confirm the deployment if asked. `--use-api` bundles on the server without requiring Docker. The gateway flag is needed for modern keys; the function itself still checks every user's session through Supabase Auth before reading context or creating chat messages. Never remove that handler check. [Supabase deployment reference](https://supabase.com/docs/reference/cli/supabase-functions-deploy)
@@ -51,6 +51,8 @@ Supabase supplies the server's database keys automatically; the code supports ne
 The implementation uses the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/streaming-responses) with `store:false`, bounded context and output, and no planner tools. This setting does not claim a special provider data-retention agreement; review the provider's account/data controls for your needs. For optional local function serving, server-only variable placeholders are in `supabase/functions/.env.example`; actual `.env` files remain ignored.
 
 ## Manually verify Stage 4A
+
+If your signed-in account already saves conversations and shows sample replies, the migration and function setup are working for that flow: do not rerun them for this review. Restart/refresh Align to pick up the chat fixes. Sample mode intentionally returns the same example for every question, including follow-ups; it does not analyze your records. You can leave real AI disabled and enable it later. Live response quality and provider streaming checks remain deferred until then.
 
 1. Open **Align AI**. Click **+** next to **Conversations**, choose a suggested prompt or type a message, then send. Verify the reply is clearly labeled sample or AI-generated. Sample mode must never pretend to analyze your records or use a live model.
 2. With real AI enabled, confirm loading/streaming indicators appear. Try **Stop reply**, then **Retry message**. Retry a failed request and confirm the original user message is not duplicated. You may need to wait briefly if an interrupted reply is still pending. Test a temporary service/provider failure only with a disposable setup, not by sharing your key.

@@ -25,8 +25,10 @@ export function AIAssistant({ demo }: { demo: boolean }) {
         const fresh = rows.find(item => item.id === row.id)
         if (!fresh) throw new Error('This conversation is unavailable. Reload the conversation list.')
         setConversations(rows); setSelected(fresh); setOptions(fresh.context_options); setMessages(page.messages); setHasMore(page.has_more); setPrivacyBlocked(false)
+        return fresh
       }
     } catch (error) { if (selectedRef.current === row.id) setFailure(error instanceof Error ? error.message : 'Could not load this conversation.') } finally { if (selectedRef.current === row.id) setLoading(false) }
+    return null
   }
   useEffect(() => {
     let active = true
@@ -41,7 +43,7 @@ export function AIAssistant({ demo }: { demo: boolean }) {
   }
   async function create() {
     setSaving(true); setFailure('')
-    try { const row = await client.create(crypto.randomUUID()); setConversations(rows => [row, ...rows]); await open(row); return row } catch (error) { setFailure(error instanceof Error ? error.message : 'Could not start a conversation.'); return null } finally { setSaving(false) }
+    try { const row = await client.create(crypto.randomUUID()); setConversations(rows => [row, ...rows]); return await open(row) } catch (error) { setFailure(error instanceof Error ? error.message : 'Could not start a conversation.'); return null } finally { setSaving(false) }
   }
   async function savePrivacy(next: ContextOptions) {
     if (!selected) return
@@ -72,9 +74,10 @@ export function AIAssistant({ demo }: { demo: boolean }) {
   return <>
     <section className="welcome task-page-heading"><div><p className="date-label">Your planning companion</p><h1>Align AI<span className="greeting-period">.</span></h1><p className="muted">Think things through, one manageable step at a time.</p></div><span className="mode-label">{mode === 'live' ? 'AI-generated replies' : mode === 'demo' ? 'Demo · no live AI' : serviceFailure ? 'AI service unavailable' : 'Checking AI service'}</span></section>
     {demo && <p className="ai-notice">Demo workspace: sample replies only. These conversations stay in this browser and are separate from real accounts.</p>}
+    {mode === 'demo' && <p className="ai-notice">Sample mode returns the same example reply to every message, including follow-up questions. It does not interpret questions or analyze your records. You can enable live AI later.</p>}
     {serviceFailure && <div className="form-error" role="status"><p>{serviceFailure}</p><button className="text-button" disabled={busy} onClick={() => { void client.status().then(status => { setMode(status.mode); setModel(status.model); setServiceFailure('') }).catch(error => setServiceFailure(error.message)) }}>Check service again</button></div>}
     <div className="ai-layout"><aside className="card panel ai-history"><div className="panel-heading"><button className="text-button" aria-expanded={historyOpen} aria-controls="ai-history-list" onClick={() => setHistoryOpen(!historyOpen)}>Conversations <ChevronDown size={15} /></button><button className="icon-button" aria-label="New conversation" disabled={busy || saving || loading} onClick={() => void create()}><Plus size={18} /></button></div>
-      {historyOpen && <div id="ai-history-list">{conversations.length ? <ul>{conversations.map(row => <li key={row.id}><button disabled={busy || saving} aria-current={selected?.id === row.id ? 'page' : undefined} onClick={() => void open(row)}><strong>{row.title || 'New conversation'}</strong><small>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(row.updated_at))}</small></button></li>)}</ul> : <Empty>Your saved conversations will appear here.</Empty>}</div>}
+      {historyOpen && <div id="ai-history-list">{conversations.length ? <ul>{conversations.map(row => <li key={row.id}><button disabled={busy || saving || loading} aria-current={selected?.id === row.id ? 'page' : undefined} onClick={() => void open(row)}><strong>{row.title || 'New conversation'}</strong><small>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(row.updated_at))}</small></button></li>)}</ul> : <Empty>Your saved conversations will appear here.</Empty>}</div>}
     </aside><section className="card panel ai-chat" aria-label="AI conversation"><div className="panel-heading"><Sparkles size={18} /><h2>{selected?.title || 'A little clarity for your day'}</h2>{selected && <button className="icon-button" aria-label="Delete conversation" disabled={busy || saving || loading} onClick={() => setDeleting(true)}><Trash2 size={16} /></button>}</div>
       <details className="ai-privacy"><summary><ShieldCheck size={15} /> Sharing settings for this conversation</summary><p className="muted">Planning sources are off by default. Titles may contain personal information. Descriptions, notes, journal entries and wellness logs are never retrieved. Messages you type here are shared when live AI is active.</p>
         {!selected && <p className="calendar-hint">Start a conversation to choose its sharing settings.</p>}
