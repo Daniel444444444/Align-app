@@ -8,7 +8,7 @@ export interface AIClient {
   send(id: string, requestId: string, content: string, event: (event: AIEvent) => void, signal: AbortSignal): Promise<void>
 }
 async function rpc<T>(name: string, args = {}): Promise<T> { if (!supabase) throw new Error('Sign in to use saved conversations.'); const { data, error } = await supabase.rpc(name, args); if (error) throw new Error(errorMessage(error)); return data as T }
-async function service(method: string, body?: unknown, signal?: AbortSignal) {
+export async function aiService(method: string, body?: unknown, signal?: AbortSignal) {
   const session = await supabase?.auth.getSession(); const token = session?.data.session?.access_token
   if (!token) throw new Error('Sign in to use the assistant.')
   let response: Response
@@ -20,9 +20,9 @@ async function service(method: string, body?: unknown, signal?: AbortSignal) {
 export const accountAI: AIClient = {
   list: () => rpc('ai_conversation_records'), create: id => rpc('create_ai_conversation', { p_id: id }), privacy: (id, options) => rpc('save_ai_privacy', { p_id: id, p_options: validateOptions(options) }), remove: id => rpc('delete_ai_conversation', { p_id: id }),
   messages: (id, before) => rpc('ai_message_records', { p_conversation: id, p_before: before ?? null }),
-  status: async () => (await service('GET')).json(),
+  status: async () => (await aiService('GET')).json(),
   send: async (id, requestId, content, event, signal) => {
-    const response = await service('POST', { conversation_id: id, request_id: requestId, content }, signal)
+    const response = await aiService('POST', { conversation_id: id, request_id: requestId, content }, signal)
     if (response.headers.get('content-type')?.includes('application/json')) { const data = await response.json(); if (data.cached) { event({ type: 'done', message: data.cached }); return } throw new Error('The AI service returned an incomplete reply.') }
     const reader = response.body?.getReader(); if (!reader) throw new Error('The AI service returned no reply.')
     const decoder = new TextDecoder(); let buffer = '', finished = false

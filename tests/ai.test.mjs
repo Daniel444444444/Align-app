@@ -8,7 +8,8 @@ const compile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.E
 const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64')
 const coreURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-core.ts',import.meta.url),'utf8')))
 const{defaultContext,validateOptions,validateAIInput,providerInput,ALIGN_AI_SYSTEM,AI_LIMITS}=await import(coreURL)
-const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)))
+const plansURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-plans.ts',import.meta.url),'utf8')))
+const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)))
 const{createAIHandler,consumeProvider}=await import(serviceURL)
 const productSpec=await readFile(new URL('../PRODUCT_SPEC.md',import.meta.url),'utf8')
 

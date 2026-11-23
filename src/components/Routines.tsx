@@ -18,9 +18,10 @@ function duration(routine: Routine, date: string) {
   const minutes = routine.estimated_minutes ?? stepsOnDate(routine, date).reduce((total, step) => total + (step.estimated_minutes ?? 0), 0)
   return minutes ? `${minutes} min` : 'No estimate'
 }
-export function RoutinesScreen({ workspace, now, actions, initialId, initialDate, select }: {
+export function RoutinesScreen({ workspace, now, actions, initialId, initialDate, select, generate }: {
   workspace: Workspace; now: Date; actions: RoutineActions; initialId?: string; initialDate?: string;
   select: (id?: string, date?: string) => void;
+  generate: () => void;
 }) {
   const today = dateKey(now, workspace.preferences.timezone)
   const [date, setDate] = useState(initialDate ?? today)
@@ -53,6 +54,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
     <section className="welcome task-page-heading routine-page-heading"><div><p className="date-label">Goals / Routines</p><h1>{selected ? selected.title : 'Routines'}<span className="greeting-period">.</span></h1>
       <p>{selected ? selected.description || 'A little structure, one step at a time.' : 'Build a rhythm that works for you.'}</p></div>
       <div className="routine-actions">{selected ? <button className="button primary" onClick={() => setBuilder(selected)}>Edit routine</button> : <>
+        <button className="button secondary" onClick={generate}><Sparkles size={16} /> Generate with AI</button>
         <button className="button secondary" onClick={() => setTemplates(true)}>Starter templates</button>
         <button className="button primary" onClick={() => setBuilder(newRoutine(today))}><Plus size={17} /> New routine</button></>}</div>
     </section>

@@ -171,6 +171,7 @@ export interface Milestone { id: string; title: string; target_date: string | nu
 export interface GoalProgress { id: string; value: number; notes: string; logged_at: string; entry_kind: 'amount' | 'event'; unit: string | null }
 
 export interface Workspace {
+  aiProposals?: import('../../supabase/functions/_shared/ai-plans').AIProposal[]
   taskFacts?: TaskCompletionFact[]
   dashboard?: DashboardData
   activityDate: string

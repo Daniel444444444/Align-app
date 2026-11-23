@@ -13,6 +13,7 @@ import { applyDemoHabit, syncDemoHabit, syncDemoRoutineHabits, reconcileDemoHabi
 import { applyDemoGoal, normalizeGoal, type GoalActions } from './lib/goals'
 import { applyDemoDashboard, emptyDashboard, type DashboardMutation } from './lib/dashboard'
 import { updateDemoTaskFacts } from './lib/analytics'
+import { accountProposals, demoGeneration, changeDemoProposal, type ProposalActions } from './lib/ai-plans'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -264,6 +265,33 @@ function WorkspaceScreen({ initial, session, account }: {
       } finally { mutationLock.current = false }
     },
   }
+  const proposalActions: ProposalActions = {
+    list: () => userId ? accountProposals.list() : Promise.resolve(workspace.aiProposals ?? []),
+    generate: async (input, signal) => {
+      if (userId) return accountProposals.generate(input, signal)
+      if (signal.aborted) throw new Error('Generation stopped.')
+      const result = demoGeneration(workspace, input)
+      saveDemo(result.workspace); update(() => result.workspace)
+      return result.proposal
+    },
+    change: async (proposal, action, plan) => {
+      if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
+      mutationLock.current = true
+      try {
+        if (!userId) {
+          const result = changeDemoProposal(workspace, proposal, action, plan, today)
+          saveDemo(result.workspace); update(() => result.workspace)
+          return result.proposal
+        }
+        const result = await accountProposals.change(proposal, action, plan)
+        if (action === 'approve' || action === 'undo') {
+          try { const fresh = await loadWorkspace(userId, preferences, new Date()); update(() => fresh) }
+          catch { setFailure('The proposal was saved, but the planner could not refresh. Refresh Align to see the saved records.') }
+        }
+        return result
+      } finally { mutationLock.current = false }
+    },
+  }
   const goalActions: GoalActions = {
     mutate: async mutation => {
       if (mutationLock.current) throw new Error('Another change is saving. Please try again in a moment.')
@@ -352,6 +380,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    proposalActions={proposalActions}
     saveDashboard={saveDashboard}
     taskActions={taskActions}
     routineActions={routineActions}

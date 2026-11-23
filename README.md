@@ -1,8 +1,46 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard, Analytics and the Stage 4A AI assistant foundation.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard, Analytics, AI chat and Stage 4B routine/goal draft generation.
 
-If Analytics already works, continue with Stage 4A below. Each migration runs once. Skip setup and account tests you have already completed successfully.
+If Stage 4A sample chat already works, continue with Stage 4B below. Each migration runs once. Skip earlier setup and account tests you have already completed successfully.
+
+## Enable Stage 4B in your existing Supabase project
+
+This stage needs **one new query and an update to the existing server function**. Keep real AI disabled if you prefer; the generator has clearly labeled editable examples. No API key, billing change or frontend environment change is required for sample mode.
+
+1. In a PowerShell tab, open the new migration:
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611220001_ai_generation.sql"
+   ```
+
+   In Notepad press **Ctrl+A**, then **Ctrl+C**. In your existing **Supabase → SQL Editor → New query**, paste and click **Run** once. Expect **Success. No rows returned.** This adds proposal controls and validation; it does not delete your planner records. Skip it if this exact file already succeeded. Do not rerun earlier queries.
+
+2. In the setup PowerShell tab, run these lines separately. Replace `YOUR_PROJECT_REF` with your existing project's reference, as you did in Stage 4A:
+
+   ```powershell
+   cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+   npx.cmd supabase@latest functions deploy align-ai --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   ```
+
+   Confirm your existing Align project when asked. If the CLI says you need to sign in, first run `npx.cmd supabase@latest login` and complete its prompts. Keep verification codes and access tokens out of chat. This updates the same `align-ai` function; it does not create another app. Authentication remains checked inside the function.
+
+3. In the PowerShell tab running Align, press **Ctrl+C**, answer **Y** if asked, then run `npm.cmd run dev`. Keep that tab open and open the printed address. Go to **Goals → Routines → Generate with AI**, or **Goals → Create Goal with AI**.
+
+Existing allowed-origin settings and publishable configuration still apply. Optional real AI setup is below in Stage 4A. Live generation uses [Responses structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), with the same server-only key and model. It has a larger bounded output budget than chat (6,000 tokens), shares the existing request limits, and creates drafts only. Saving approved records uses a separate authenticated database transaction.
+
+## Manually verify Stage 4B
+
+1. Open the routine generator, describe your desired routine and optionally add experience/products, a target date and weekly time. Leave planning context off unless you want to share specific sources. Click **Generate preview**. Without a provider, expect an example learning routine regardless of your description: it is not personalized hair-care advice. Nothing should appear in the library yet.
+2. Edit the routine name/category/time, weekday selections, steps and instructions. Use different steps for different days. Every selected day must have a step. Test reordering and the optional shorter checklist; choosing it replaces the full checklist rather than saving both. Save draft, close the dialog, reopen the generator and select the saved pending proposal. Your saved edits should remain.
+3. Read the selected-record counts. Check **I approve creating these selected records**, then click **Confirm and create selected**. Open the routine link. It must appear in the existing library; scheduled days should show the correct checklist. Refresh and check it remains. Do not approve example content you don't want as your own planner records.
+4. Open **Create Goal with AI** and generate a preview. Edit its title, success criteria, target date, milestones and suggested task deadlines. Exclude a task, habit or routine you don't want. Excluding a milestone keeps any selected task linked directly to the goal. Save draft or confirm your selected records. The goal, milestones, tasks, habits and routines should use their existing screens and share the same links. Numerical goals start at zero; preparation does not automatically achieve a goal.
+5. Refresh and sign out/back in. Reopen the saved proposal and actual goal/routine. Reopening an applied proposal must not create duplicates. Generation retries use the same request, while deliberately generating another plan creates a separate draft. Exclude suggestions duplicating records you already have.
+6. Generate a disposable draft and click **Reject proposal**. No planner records should be created; the proposal stays marked dismissed. On a newly approved untouched plan, try **Undo creation → Confirm archive created records**. Its created records should be archived, preserving history. Editing/completing/scheduling or linking a generated record elsewhere should make unsafe undo fail with an explanation.
+7. Use a second account in another browser/profile: it must not see the first account's proposals or generated records. Check mobile scrolling, keyboard inputs and light/dark appearance. Completing generated tasks, routines and habits should update the existing Today/Goals/Analytics features.
+8. When you eventually enable live AI, verify personalized suggestions, realistic time estimates, structured validation, stop/retry and safe error messages. Stored private notes, journals and sensitive wellness logs must not be retrieved automatically. Real model answer quality and API billing were not exercised by local tests.
+
+Draft edits are saved only by **Save draft** or confirmation. Approval always creates new selected records; it does not merge similar existing records. Undo archives instead of deleting and is available only while created records remain untouched and unused. Deleting the associated AI conversation removes its proposals and undo controls while preserving saved planner records. Full and shorter routine drafts remain in the saved proposal, but only the chosen version is created. Stage 4C has not started; calendar generation and generalized chat actions remain unavailable. The Analytics JSON download remains unchanged.
 
 ## Enable Stage 4A in your existing Supabase project
 

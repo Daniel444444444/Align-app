@@ -1,4 +1,5 @@
 import { AI_LIMITS, ALIGN_AI_SYSTEM, providerInput, sampleReply, validateAIInput, type AIEvent, type AIMessage, type ContextBundle } from './ai-core.ts'
+import { PLAN_SCHEMA, PLAN_INSTRUCTIONS, samplePlan, validateGeneration, validatePlan, type AIProposal } from './ai-plans.ts'
 export interface AIServiceConfig { url: string; publishableKey: string; adminKey: string; providerKey?: string; model?: string; origins: string[]; fetch?: typeof fetch; timeoutMs?: number }
 class ServiceError extends Error { constructor(message: string, readonly status = 500) { super(message) } }
 function databaseError(message: string) {
@@ -59,8 +60,16 @@ export function createAIHandler(config: AIServiceConfig) {
       const user = await auth.json(); if (typeof user.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(user.id)) throw new ServiceError('Sign in to use the assistant.', 401)
       const mode = config.providerKey ? 'live' as const : 'demo' as const
       if (request.method === 'GET') return Response.json({ mode, streaming: mode === 'live', model: mode === 'live' ? model : null }, { headers })
-      let input: ReturnType<typeof validateAIInput>
-      try { input = validateAIInput(await jsonBody(request)) } catch (error) { if (error instanceof ServiceError) throw error; throw new ServiceError(error instanceof Error ? error.message : 'Invalid message.', 400) }
+      let input: ReturnType<typeof validateAIInput>, generation: ReturnType<typeof validateGeneration> | null = null
+      try {
+        const body = await jsonBody(request)
+        if (body && typeof body === 'object' && 'operation' in body) {
+          generation = validateGeneration(body)
+          input = validateAIInput({ conversation_id: generation.conversation_id, request_id: generation.request_id, content: generation.content })
+          if (input.content.length > 3600) throw new Error('Describe your plan in up to 3,600 characters.')
+          input.content = `[Generate ${generation.kind} draft] ` + input.content
+        } else input = validateAIInput(body)
+      } catch (error) { if (error instanceof ServiceError) throw error; throw new ServiceError(error instanceof Error ? error.message : 'Invalid message.', 400) }
       async function rpc(name: string, args: Record<string, unknown>, admin = false) {
         const key = admin ? config.adminKey : config.publishableKey
         const credentials: Record<string, string> = admin ? (key.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${key}` }) : { Authorization: authorization! }
@@ -68,9 +77,47 @@ export function createAIHandler(config: AIServiceConfig) {
         const data = await result.json(); if (!result.ok) throw databaseError(String(data.message ?? '')); return data
       }
       const bundle = await rpc('ai_context_bundle', { p_conversation: input.conversation_id }) as ContextBundle
-      const providerMessages = providerInput(bundle, input.request_id, input.content)
+      const providerMessages = providerInput(generation ? { ...bundle, options:{ ...bundle.options, history:false }, history:[] } : bundle, input.request_id, input.content)
       const begin = await rpc('begin_ai_request', { p_owner: user.id, p_conversation: input.conversation_id, p_request: input.request_id, p_content: input.content, p_options: bundle.options, p_mode: mode }, true)
-      if (begin.cached) return Response.json({ cached: begin.cached }, { headers })
+      if (begin.cached) {
+        if (generation) {
+          const proposals = await rpc('ai_proposal_records', {}) as AIProposal[]
+          const proposal = proposals.find(p => p.message_id === begin.cached.id)
+          if (!proposal) throw new ServiceError('This draft is no longer available. Open your saved proposals or start a new request.', 409)
+          return Response.json({ proposal }, { headers })
+        }
+        return Response.json({ cached: begin.cached }, { headers })
+      }
+      if (generation) {
+        const kind = generation.kind, abort = new AbortController(), cancel = () => abort.abort()
+        const timeout = setTimeout(cancel, config.timeoutMs ?? AI_LIMITS.timeoutMs)
+        request.signal.addEventListener('abort', cancel)
+        if (request.signal.aborted) cancel()
+        try {
+          if (abort.signal.aborted) throw new Error('Request cancelled')
+          let plan = samplePlan(kind), usage = {}
+          if (mode === 'live') {
+            const response = await fetcher('https://api.openai.com/v1/responses', { method:'POST', headers:{ Authorization:`Bearer ${config.providerKey}`, 'Content-Type':'application/json' }, body:JSON.stringify({ model, instructions:PLAN_INSTRUCTIONS, input:providerMessages, stream:false, store:false, reasoning:{ effort:'none' }, max_output_tokens:6000, text:{ format:{ type:'json_schema', name:'align_plan_v1', strict:true, schema:PLAN_SCHEMA } } }), redirect:'error', signal:abort.signal })
+            if (!response.ok) throw new Error('Provider unavailable')
+            const reader = response.body?.getReader(); if (!reader) throw new Error('Missing plan')
+            let raw = '', bytes = 0; const decoder = new TextDecoder()
+            try { while (true) { const chunk = await reader.read(); if (chunk.done) break; bytes += chunk.value.length; if (bytes > 90000) throw new Error('Plan too large'); raw += decoder.decode(chunk.value, { stream:true }) } raw += decoder.decode() } finally { await reader.cancel().catch(() => {}); reader.releaseLock() }
+            const data = JSON.parse(raw)
+            if (data.status !== 'completed') throw new Error('Plan incomplete')
+            const parts = (data.output ?? []).flatMap((item: { content?: { type: string; text?: string }[] }) => item.content ?? [])
+            if (parts.some((part: { type: string }) => part.type === 'refusal')) throw new Error('Plan refused')
+            plan = validatePlan(JSON.parse(parts.filter((part: { type: string }) => part.type === 'output_text').map((part: { text: string }) => part.text).join('')), kind)
+            usage = { input_tokens:Number(data.usage?.input_tokens)||0, output_tokens:Number(data.usage?.output_tokens)||0 }
+          }
+          plan = validatePlan(plan, kind)
+          if (abort.signal.aborted) throw new Error('Request cancelled')
+          const proposal = await rpc('finish_ai_generation', { p_owner:user.id, p_request:input.request_id, p_attempt:begin.attempt_id, p_kind:kind, p_plan:plan, p_mode:mode, p_usage:usage }, true)
+          return Response.json({ proposal }, { headers })
+        } catch {
+          await rpc('finish_ai_request', { p_owner:user.id, p_request:input.request_id, p_attempt:begin.attempt_id, p_content:'', p_error:abort.signal.aborted?'cancelled':'provider_unavailable' }, true).catch(() => {})
+          throw new ServiceError('The plan could not be generated or validated. No planner records were created. Retry this request or adjust your description.', 503)
+        } finally { clearTimeout(timeout); request.signal.removeEventListener('abort', cancel) }
+      }
       const abort = new AbortController(); let disconnected = false
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
@@ -78,7 +125,9 @@ export function createAIHandler(config: AIServiceConfig) {
           void (async () => {
             const timeout = setTimeout(() => abort.abort(), config.timeoutMs ?? AI_LIMITS.timeoutMs)
             const cancel = () => abort.abort(); request.signal.addEventListener('abort', cancel)
+            if (request.signal.aborted) cancel()
             try {
+              if (abort.signal.aborted) throw new Error('Request cancelled')
               emit({ type: 'start', mode }); let content: string, usage: Record<string, number> = {}
               if (mode === 'demo') { content = sampleReply(); emit({ type: 'delta', text: content }) }
               else {

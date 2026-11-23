@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Plus, Target } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Plus, Sparkles, Target } from 'lucide-react'
 import type { Goal, Task, Workspace } from '../lib/model'
 import { dateKey, displayDate } from '../lib/model'
 import { consistencyDates, goalState, goalSummary, milestoneProgress, newGoal, type GoalActions, type GoalMutation } from '../lib/goals'
@@ -12,9 +12,10 @@ import { HabitCheckIn } from './HabitCheckIn'
 import { addHabitDays, type HabitActions } from '../lib/habits'
 
 const number = (value: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 4 }).format(value)
-export function GoalsScreen({ workspace, now, initialId, select, actions, taskActions, habitActions, toggle, pendingTask, schedule, openRoutine }: {
+export function GoalsScreen({ workspace, now, initialId, select, actions, taskActions, habitActions, toggle, pendingTask, schedule, openRoutine, generate }: {
   workspace: Workspace; now: Date; initialId?: string; select: (id?: string) => void; actions: GoalActions; taskActions: TaskActions; habitActions: HabitActions;
   toggle: (task: Task) => void; pendingTask: string | null; schedule: (task: Task) => void; openRoutine: (id?: string, date?: string) => void;
+  generate: () => void;
 }) {
   const today = dateKey(now, workspace.preferences.timezone)
   const [selectedId, setSelectedId] = useState(initialId), [view, setView] = useState('Active'), [query, setQuery] = useState(''), [category, setCategory] = useState('')
@@ -38,7 +39,7 @@ export function GoalsScreen({ workspace, now, initialId, select, actions, taskAc
   const progressDates = selected?.kind === 'consistency' ? consistencyDates(selected, workspace, selected.starts_on, addHabitDays(today, 1), today) : []
   return <>
     <section className="welcome task-page-heading routine-page-heading"><div><p className="date-label">Goals / Overview</p><h1>{selected?.title ?? 'Goals'}<span className="greeting-period">.</span></h1><p className="muted">{selected?.description || 'Connect the bigger picture to your next small action.'}</p></div>
-      <button className="button primary" onClick={() => setEditor(selected ?? newGoal(today))}>{selected ? 'Edit goal' : <><Plus size={17} /> New goal</>}</button></section>
+      <div className="routine-actions">{!selected&&<button className="button secondary" onClick={generate}><Sparkles size={16}/>Create Goal with AI</button>}<button className="button primary" onClick={() => setEditor(selected ?? newGoal(today))}>{selected ? 'Edit goal' : <><Plus size={17} /> New goal</>}</button></div></section>
     {failure && <p role="alert" className="form-error">{failure}</p>}
     {selectedId && !selected && <section className="card panel"><Empty>This goal is unavailable.</Empty><button className="text-button" onClick={() => open()}>All goals</button></section>}
     {selected && summary ? <>

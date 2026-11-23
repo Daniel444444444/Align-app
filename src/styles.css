@@ -783,3 +783,9 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 @media (max-width: 950px) { .ai-layout { grid-template-columns: minmax(0,1fr); } .ai-history { position: static; max-height: 300px; } .ai-history .panel-heading { margin-bottom: 4px; } }
 @media (max-width: 600px) { .ai-sharing-options { grid-template-columns: minmax(0,1fr); } .ai-message { width: 100%; padding: 12px; } .ai-messages { max-height: 58dvh; } }
 @media (prefers-reduced-motion: reduce) { .ai-spinner { animation: none; } }
+.ai-generator details > summary { cursor: pointer; font-weight: 600; padding: .7rem 0; }
+.ai-generator .ai-notice { display: block; }
+.ai-plan-step { border-top: 1px solid var(--border); margin-top: .8rem; padding-top: .8rem; }
+.ai-proposal-list { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.ai-proposal-list button { width: 100%; white-space: normal; text-align: left; }
+.ai-generator fieldset { min-width: 0; }

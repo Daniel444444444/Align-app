@@ -14,6 +14,7 @@ import type { RoutineActions } from '../lib/routines'
 import type { HabitActions } from '../lib/habits'
 import type { GoalActions } from '../lib/goals'
 import type { DashboardMutation } from '../lib/dashboard'
+import type { PlanKind, ProposalActions } from '../lib/ai-plans'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -22,6 +23,7 @@ const HabitsScreen = lazy(() => import('./Habits').then((module) => ({ default: 
 const GoalsScreen = lazy(() => import('./Goals').then((module) => ({ default: module.GoalsScreen })))
 const AnalyticsScreen = lazy(() => import('./Analytics').then((module) => ({ default: module.AnalyticsScreen })))
 const AIAssistant = lazy(() => import('./AIAssistant').then((module) => ({ default: module.AIAssistant })))
+const AIPlanGenerator = lazy(() => import('./AIPlanGenerator').then(module => ({ default: module.AIPlanGenerator })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -43,6 +45,7 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  proposalActions: ProposalActions
   saveDashboard: (mutation: DashboardMutation) => Promise<void>
   goalActions: GoalActions
   habitActions: HabitActions
@@ -90,6 +93,7 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
+  const [generator, setGenerator] = useState<PlanKind | null>(null)
   const { workspace, now, demo, email, pendingTask, status, failure, toggle, add, updatePreferences, account, previewOnboarding } = props
   const [section, setSection] = useState(currentSection)
   const [planView, setPlanView] = useState<PlanView>('Today')
@@ -229,13 +233,13 @@ export function Shell(props: ShellProps) {
             <AnalyticsScreen workspace={workspace} now={now} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'goals' ? <Suspense fallback={<p className="muted" role="status">Loading goals…</p>}>
-            <GoalsScreen workspace={workspace} now={now} initialId={goalFocus} select={openGoal} actions={props.goalActions} taskActions={props.taskActions} habitActions={props.habitActions} toggle={toggle} pendingTask={pendingTask} schedule={scheduleGoalTask} openRoutine={openRoutine} />
+            <GoalsScreen workspace={workspace} now={now} initialId={goalFocus} select={openGoal} actions={props.goalActions} taskActions={props.taskActions} habitActions={props.habitActions} toggle={toggle} pendingTask={pendingTask} schedule={scheduleGoalTask} openRoutine={openRoutine} generate={() => setGenerator('goal')} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'habits' ? <Suspense fallback={<p className="muted" role="status">Loading habits…</p>}>
             <HabitsScreen workspace={workspace} now={now} actions={props.habitActions} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
-            <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} />
+            <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} generate={() => setGenerator('routine')} />
           </Suspense>
           : section === 'AI' ? <Suspense fallback={<p className="muted" role="status">Loading your assistant…</p>}><AIAssistant demo={demo} /></Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
@@ -261,6 +265,7 @@ export function Shell(props: ShellProps) {
         close()
       }} />
     </Modal>}
+    {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
     {modal === 'notifications' && <Modal title="Notifications" close={close}>
       {workspace.reminders.length ? <ul className="record-list">{workspace.reminders.map((reminder) =>
         <li className="summary-row" key={reminder.id}><span>{reminder.title}</span><small>{eventTime(reminder.remind_at, timezone)}</small></li>
