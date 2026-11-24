@@ -28,6 +28,14 @@ test('day-specific schedules, shorter coverage, date validity and references are
  const g=samplePlan('goal');g.tasks[0].due_date='2026-02-30';assert.throws(()=>validatePlan(g,'goal'),/dates/)
  g.tasks[0].due_date='2026-12-01';g.tasks[0].milestone_key='foreign';assert.throws(()=>validatePlan(g,'goal'),/milestone/)
 })
+test('strict plan objects reject prototype-named extra fields and inherited required values',()=>{
+ for(const [path,key]of [[[],'constructor'],[['goal'],'__proto__'],[['tasks',0],'toString'],[['routines',0,'steps',0],'hasOwnProperty']]){
+  const plan=samplePlan('goal');let target=plan;for(const part of path)target=target[part]
+  Object.defineProperty(target,key,{value:{unexpected:'Not in the schema'},enumerable:true})
+  assert.throws(()=>validatePlan(JSON.parse(JSON.stringify(plan)),'goal'),/invalid/)
+ }
+ const inherited=samplePlan('goal');delete inherited.version;Object.setPrototypeOf(inherited,{version:1});assert.throws(()=>validatePlan(inherited,'goal'),/invalid/)
+})
 test('all goal types and flexible habit targets remain measurable without inventing progress',()=>{
  const p=samplePlan('goal');p.goal.kind='numerical';p.goal.target_value=2000;p.goal.unit='USD';assert.ok(validatePlan(p,'goal'))
  p.goal.kind='consistency';p.goal.target_value=4;assert.ok(validatePlan(p,'goal'));p.goal.target_value=8;assert.throws(()=>validatePlan(p,'goal'),/target/)
@@ -124,6 +132,7 @@ test('generation database approval is atomic, versioned, owner-scoped and idempo
    await assert.rejects(rpc('change_ai_proposal',{p_id:p.id,p_version:null,p_action:'approve',p_payload:p.payload}),/valid proposal action/)
    await assert.rejects(rpc('change_ai_proposal',{p_id:p.id,p_version:p.version,p_action:null,p_payload:p.payload}),/valid proposal action/)
    const forged=structuredClone(p.payload);forged.goal.id=applied.result.goal_id;await assert.rejects(change(p,'approve',forged),/Invalid/)
+   const prototypeNamed=structuredClone(p.payload);prototypeNamed.goal.constructor='Undeclared field';await assert.rejects(change(p,'approve',prototypeNamed),/Invalid/)
    const late=structuredClone(p.payload);late.routines[0].busy_steps=[];late.routines[0].steps[0].estimated_minutes=1440;late.routines[0].steps[1].estimated_minutes=1440;late.routines[0].use_short_version=true;await assert.rejects(change(p,'approve',late),/shorter/)
    assert.deepEqual([await count('goals'),await count('habits'),await count('routines'),await count('tasks')],before);assert.equal((await rpc('ai_proposal_records')).find(row=>row.id===p.id).status,'pending')
   })

@@ -8,6 +8,8 @@ If Stage 4A sample chat already works, continue with Stage 4B below. Each migrat
 
 This stage needs **one new query and an update to the existing server function**. Keep real AI disabled if you prefer; the generator has clearly labeled editable examples. No API key, billing change or frontend environment change is required for sample mode.
 
+**November 24 review:** if the Stage 4B query already returned Success, do not run it again. This review adds no SQL. Redeploy `align-ai` using step 2 to pick up tighter shared validation, then restart/refresh Align. Rejected proposals intentionally remain in the boxes as read-only history; the new message confirms that no planner records were created.
+
 1. In a PowerShell tab, open the new migration:
 
    ```powershell

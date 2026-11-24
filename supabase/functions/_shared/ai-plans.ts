@@ -29,7 +29,7 @@ function conforms(value: unknown, schema: Schema): boolean {
  if (schema.type === 'object') {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const row = value as Record<string, unknown>, props = schema.properties!
-  return Object.keys(row).every(k => k in props) && Object.keys(props).every(k => k in row && conforms(row[k], props[k]))
+  return Object.keys(row).every(k => Object.hasOwn(props, k)) && Object.keys(props).every(k => Object.hasOwn(row, k) && conforms(row[k], props[k]))
  }
  if (schema.type === 'array') return Array.isArray(value) && value.length >= (schema.minItems ?? 0) && value.length <= schema.maxItems! && value.every(v => conforms(v, schema.items!))
  if (schema.type === 'string') return typeof value === 'string' && value.length >= (schema.minLength ?? 0) && value.length <= (schema.maxLength ?? Infinity) && (!(schema.minLength! > 0) || Boolean(value.trim()))
