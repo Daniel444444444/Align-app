@@ -1,5 +1,6 @@
 import { AI_LIMITS, ALIGN_AI_SYSTEM, providerInput, sampleReply, validateAIInput, type AIEvent, type AIMessage, type ContextBundle } from './ai-core.ts'
 import { PLAN_SCHEMA, PLAN_INSTRUCTIONS, samplePlan, validateGeneration, validatePlan, type AIProposal } from './ai-plans.ts'
+import { schedulingResponse } from './scheduling-service.ts'
 export interface AIServiceConfig { url: string; publishableKey: string; adminKey: string; providerKey?: string; model?: string; origins: string[]; fetch?: typeof fetch; timeoutMs?: number }
 class ServiceError extends Error { constructor(message: string, readonly status = 500) { super(message) } }
 function databaseError(message: string) {
@@ -63,6 +64,7 @@ export function createAIHandler(config: AIServiceConfig) {
       let input: ReturnType<typeof validateAIInput>, generation: ReturnType<typeof validateGeneration> | null = null
       try {
         const body = await jsonBody(request)
+        if(body&&typeof body==='object'&&'operation'in body&&body.operation==='schedule')return await schedulingResponse(request,body,{userId:user.id,headers,rpc,fetcher,providerKey:config.providerKey,model,timeoutMs:config.timeoutMs})
         if (body && typeof body === 'object' && 'operation' in body) {
           generation = validateGeneration(body)
           input = validateAIInput({ conversation_id: generation.conversation_id, request_id: generation.request_id, content: generation.content })

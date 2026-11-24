@@ -789,3 +789,16 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 .ai-proposal-list { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .ai-proposal-list button { width: 100%; white-space: normal; text-align: left; }
 .ai-generator fieldset { min-width: 0; }
+.schedule-task-picker { max-height: 260px; overflow-y: auto; }
+.schedule-task-picker small { display: block; color: var(--text-muted); }
+.schedule-saved { display: block; margin: 8px 0; width: 100%; white-space: normal; }
+.schedule-timeline { border-left: 3px solid var(--accent); padding-left: 12px; display: grid; gap: 16px; }
+.schedule-change.excluded { opacity: .7; }
+.schedule-substep { border-top: 1px solid var(--border); padding: 8px 0; }
+.planning-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.smart-planner fieldset { min-width: 0; }
+.schedule-slot { color: var(--accent-text); font-weight: 650; margin: 0 0 10px; }
+@media (max-width: 610px) {
+  .demo-topbar .topbar-inner { position: relative; padding-bottom: 10px; }
+  .demo-topbar .demo-badge { position: absolute; left: 14px; bottom: 1px; padding-block: 0; font-size: 9px; }
+}

@@ -22,7 +22,7 @@ export const PLAN_SCHEMA = obj({
  habits: list(obj({ key, include: boolean, title, category: str(80), kind: { type: 'string', enum: ['boolean','number','duration'] }, target: { type: 'number', minimum: 0.001, maximum: 1000000 }, unit: nullable(str(40, 1)), frequency: { type: 'string', enum: ['daily','weekly','custom'] }, scheduled_days: days, sessions_per_week: nullable(num(1, 7)) }), 4),
  routines: list(obj({ key, include: boolean, title, description: str(4000), category: str(80), scheduled_days: days, preferred_time: nullable(str(5, 5)), estimated_minutes: num(), steps: list(step, 16, 1), busy_steps: list(step, 8), use_short_version: boolean }), 3),
 })
-function conforms(value: unknown, schema: Schema): boolean {
+export function conforms(value: unknown, schema: Schema): boolean {
  if (schema.anyOf) return schema.anyOf.some(s => conforms(value, s))
  if (schema.enum && !schema.enum.includes(value)) return false
  if (schema.type === 'null') return value === null

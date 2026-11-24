@@ -14,6 +14,7 @@ import { applyDemoGoal, normalizeGoal, type GoalActions } from './lib/goals'
 import { applyDemoDashboard, emptyDashboard, type DashboardMutation } from './lib/dashboard'
 import { updateDemoTaskFacts } from './lib/analytics'
 import { accountProposals, demoGeneration, changeDemoProposal, type ProposalActions } from './lib/ai-plans'
+import {accountScheduling,demoScheduleContext,generateDemoSchedule,changeDemoSchedule,defaultWorkSettings,type SchedulingActions}from'./lib/scheduling'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -265,6 +266,20 @@ function WorkspaceScreen({ initial, session, account }: {
       } finally { mutationLock.current = false }
     },
   }
+  const schedulingActions: SchedulingActions = {
+    settings:()=>userId?accountScheduling.settings():Promise.resolve(workspace.workSettings??defaultWorkSettings()),
+    saveSettings:async settings=>{if(userId)await accountScheduling.saveSettings(settings);else{const next={...workspace,workSettings:settings};saveDemo(next);update(()=>next)}},
+    context:input=>userId?accountScheduling.context(input):Promise.resolve().then(()=>demoScheduleContext(workspace,input)),
+    list:()=>userId?accountScheduling.list():Promise.resolve(workspace.scheduleProposals??[]),
+    generate:async(input,signal)=>{if(userId)return accountScheduling.generate(input,signal);if(signal.aborted)throw Error('Planning stopped.');const next=generateDemoSchedule(workspace,input);saveDemo(next.workspace);update(()=>next.workspace);return next.proposal},
+    change:async(proposal,action,plan)=>{
+      if(mutationLock.current)throw Error('Another change is saving. Try again shortly.');mutationLock.current=true
+      try{if(!userId){const next=changeDemoSchedule(workspace,proposal,action,plan);saveDemo(next.workspace);update(()=>next.workspace);return next.proposal}
+        const result=await accountScheduling.change(proposal,action,plan)
+        if(action==='approve'){try{const fresh=await loadWorkspace(userId,preferences,new Date());update(()=>fresh)}catch{setFailure('Schedule saved, but planner refresh failed. Refresh Align to load the saved records.')}}return result
+      }finally{mutationLock.current=false}
+    },
+  }
   const proposalActions: ProposalActions = {
     list: () => userId ? accountProposals.list() : Promise.resolve(workspace.aiProposals ?? []),
     generate: async (input, signal) => {
@@ -380,6 +395,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    schedulingActions={schedulingActions}
     proposalActions={proposalActions}
     saveDashboard={saveDashboard}
     taskActions={taskActions}

@@ -1,8 +1,47 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, the connected Today dashboard, Analytics, AI chat and Stage 4B routine/goal draft generation.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts and Stage 4C smart scheduling/quick capture.
 
-If Stage 4A sample chat already works, continue with Stage 4B below. Each migration runs once. Skip earlier setup and account tests you have already completed successfully.
+If Stage 4B already works, continue with Stage 4C below. Run each migration once; do not repeat earlier successful setup.
+
+## Enable Stage 4C in your existing Supabase project
+
+**Live AI is still optional.** Unlike the fixed chat/routine examples, the new rules-based scheduler and supported capture phrases use your actual saved tasks and commitments without calling an AI provider. All changes still need your approval.
+
+1. Open the **new scheduling migration** in PowerShell:
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611240001_smart_scheduling.sql"
+   ```
+
+   In Notepad press **Ctrl+A**, then **Ctrl+C**. In your existing Supabase project open **SQL Editor → New query**, paste, and click **Run** once. Expect **Success. No rows returned.** The script adds scheduling settings and checked proposal operations, updates allowed proposal kinds and protects the earlier generator API. It preserves existing planner records. Skip it if this exact new file already succeeded; do not rerun Stage 4A/4B queries.
+
+2. In the setup PowerShell tab, run these separately. Replace `YOUR_PROJECT_REF` with your existing project reference:
+
+   ```powershell
+   cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+   npx.cmd supabase@latest functions deploy align-ai --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   ```
+
+   Confirm your existing Align project. If asked to sign in, use `npx.cmd supabase@latest login`; keep verification codes/access tokens out of chat. This updates the same server function. Existing publishable settings and allowed origins remain valid; no provider key is required for rules mode.
+
+3. Restart the tab running Align: **Ctrl+C**, **Y** if asked, then `npm.cmd run dev`. Open the printed address. Use **AI → Planning actions**, or the **sparkles Quick capture button in the top bar** from any screen.
+
+## Manually verify Stage 4C without live AI
+
+1. Click the global sparkles button. Expand **Working hours, sleep and breaks** and choose realistic hours, working days, a break, spacing and daily task/routine minutes. Save as defaults, close/reopen and check they remain. Sleep settings are used for availability, not sent to the model. Leave **Use live AI assistance** unchecked.
+2. Enter: **Buy groceries tomorrow, study chemistry for one hour, and apply to an internship Friday.** Generate a preview. Check the three titles, dates, durations and categories; chemistry should estimate 60 minutes. Dates use your account timezone. Missing dates stay undated; missing duration assumes 30 minutes and is labeled. Edit the preview or exclude an item. Nothing should exist in Tasks yet. Check **I approve only the selected changes**, then **Confirm selected changes**. Open Tasks and refresh: only approved tasks should exist.
+3. Try a timed event using an explicit future date/time, for example **event: Study meeting tomorrow at 3pm for one hour**. Choose a working day/time that is actually free. Review/edit its start/end and approve. It should appear in the existing Calendar. A `task:` entry with an explicit time creates one task and a linked calendar block; it does not create two tasks. Use explicit AM/PM or `HH:mm`; ambiguous times are flagged for review.
+4. Create a test task due tomorrow with a 60-minute estimate. Add a fixed meeting and optionally a routine with a preferred time. Open **AI → Find time for a task**, select the task and starting date, and generate. The preview should avoid the meeting, routine, sleep and break. Change it into the meeting's time: a conflict should appear and approval should disable. Restore a free time, Save schedule draft, close/reopen from Saved scheduling previews, then approve. Verify the block references the original task and its deadline stayed unchanged.
+5. Try **Plan my day**, **Plan my week** and **Simplify an overloaded day** with several selected tasks. Lower the daily limit to distribute work across the next seven dates; work that cannot fit before its deadline should remain unscheduled with an explanation. Rest days should not get new blocks. Untimed routines reduce capacity but need a preferred time to reserve a specific slot.
+6. Open **Reschedule unfinished work**. Explicitly select an unfinished task block under permission to move. Adjust and approve its proposed time. Its original event/task IDs should be reused; ordinary fixed, recurring and all-day commitments must not move. The task deadline must remain unchanged. If you uncheck a proposed move, its original time remains occupied when approving other changes. Completed or changed tasks/blocks should be rejected if the preview is stale.
+7. Use **Break down a large task** on one task. Edit/exclude suggested steps and approve. Only selected new subtasks should appear on that original task, retaining existing steps and its deadline. Use **Prioritize my responsibilities**, review reasons and edited priority choices, then approve; no tasks should be marked complete automatically.
+8. Generate a disposable preview and reject it. It should remain read-only without planner writes. Refresh and sign out/back in to check draft/approved record persistence. Reopen an applied preview: it must not create duplicates. Use a second account in another browser/profile; it must not see the first account's schedules or records. Check narrow phone layouts and existing Today/Calendar/Goals/Habits/Analytics behavior after changes.
+9. Try **Recheck availability** after adding a new calendar event in another window. Conflicts or stale task versions must prevent approval until you adjust/regenerate. Approval rechecks current database records even if the preview looked free earlier. If a long editing session leaves a proposed time in the past, choose a later time or regenerate.
+
+Rules-based capture recognizes a bounded English grammar, not arbitrary language. Review unsupported/ambiguous phrases and estimates. Plans cover up to seven dates, one working window per day, up to 30 selected tasks/blocks and contiguous 5–480 minute blocks. Fixed/recurring/all-day events are protected. Approval creates only selected records or edits; independent new captures are not automatically deduplicated against similar existing tasks. There is no automatic schedule undo: edit saved tasks/events normally. The existing **five attempts/minute and fifty/day UTC** cap also covers planning/retries; wait if you reach it.
+
+When you eventually configure real AI, explicitly enable assistance and opt in to sharing selected planning facts if desired. Typed requests are shared with live AI; notes, journals, private descriptions, wellness logs and saved sleep settings are excluded from automatic provider context. Live model output is validated intent data; deterministic checks still control times and database writes. Hosted behavior and actual model quality/billing remain your manual verification. **Stage 4D has not started.**
 
 ## Enable Stage 4B in your existing Supabase project
 
@@ -42,7 +81,7 @@ Existing allowed-origin settings and publishable configuration still apply. Opti
 7. Use a second account in another browser/profile: it must not see the first account's proposals or generated records. Check mobile scrolling, keyboard inputs and light/dark appearance. Completing generated tasks, routines and habits should update the existing Today/Goals/Analytics features.
 8. When you eventually enable live AI, verify personalized suggestions, realistic time estimates, structured validation, stop/retry and safe error messages. Stored private notes, journals and sensitive wellness logs must not be retrieved automatically. Real model answer quality and API billing were not exercised by local tests.
 
-Draft edits are saved only by **Save draft** or confirmation. Approval always creates new selected records; it does not merge similar existing records. Undo archives instead of deleting and is available only while created records remain untouched and unused. Deleting the associated AI conversation removes its proposals and undo controls while preserving saved planner records. Full and shorter routine drafts remain in the saved proposal, but only the chosen version is created. Stage 4C has not started; calendar generation and generalized chat actions remain unavailable. The Analytics JSON download remains unchanged.
+Draft edits are saved only by **Save draft** or confirmation. Approval always creates new selected records; it does not merge similar existing records. Undo archives instead of deleting and is available only while created records remain untouched and unused. Deleting the associated AI conversation removes its proposals and undo controls while preserving saved planner records. Full and shorter routine drafts remain in the saved proposal, but only the chosen version is created. Stage 4B itself remains limited to routine/goal drafts; the separate Stage 4C section above enables scheduling and capture. Chat stays read-only. The Analytics JSON download remains unchanged.
 
 ## Enable Stage 4A in your existing Supabase project
 

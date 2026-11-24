@@ -15,6 +15,7 @@ import type { HabitActions } from '../lib/habits'
 import type { GoalActions } from '../lib/goals'
 import type { DashboardMutation } from '../lib/dashboard'
 import type { PlanKind, ProposalActions } from '../lib/ai-plans'
+import type {ScheduleAction,SchedulingActions}from'../lib/scheduling'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -24,6 +25,7 @@ const GoalsScreen = lazy(() => import('./Goals').then((module) => ({ default: mo
 const AnalyticsScreen = lazy(() => import('./Analytics').then((module) => ({ default: module.AnalyticsScreen })))
 const AIAssistant = lazy(() => import('./AIAssistant').then((module) => ({ default: module.AIAssistant })))
 const AIPlanGenerator = lazy(() => import('./AIPlanGenerator').then(module => ({ default: module.AIPlanGenerator })))
+const SmartPlanner=lazy(()=>import('./SmartPlanner').then(module=>({default:module.SmartPlanner})))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -45,6 +47,7 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  schedulingActions: SchedulingActions
   proposalActions: ProposalActions
   saveDashboard: (mutation: DashboardMutation) => Promise<void>
   goalActions: GoalActions
@@ -93,10 +96,11 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
+  const[scheduler,setScheduler]=useState<ScheduleAction|null>(null)
   const [generator, setGenerator] = useState<PlanKind | null>(null)
   const { workspace, now, demo, email, pendingTask, status, failure, toggle, add, updatePreferences, account, previewOnboarding } = props
   const [section, setSection] = useState(currentSection)
-  const [planView, setPlanView] = useState<PlanView>('Today')
+  const [planView, setPlanView] = useState<PlanView>(()=>new URLSearchParams(window.location.hash.split('?')[1]).get('view')==='all'?'All Tasks':'Today')
   const [planReset, setPlanReset] = useState(0)
   const [planTab, setPlanTab] = useState<'tasks' | 'calendar'>(() => window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
   const [goalsTab, setGoalsTab] = useState<'goals' | 'routines' | 'habits' | 'analytics'>(() => window.location.hash.startsWith('#goals/analytics') ? 'analytics' : window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
@@ -115,6 +119,7 @@ export function Shell(props: ShellProps) {
     function change() {
       setSection(currentSection())
       setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
+      if(window.location.hash.startsWith('#plan/tasks?view=all')){setPlanView('All Tasks');setPlanReset(current=>current+1)}
       setGoalsTab(window.location.hash.startsWith('#goals/analytics') ? 'analytics' : window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
       if (window.location.hash.startsWith('#plan/tasks?task=')) setPlanReset(current => current + 1)
       setRoutineFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
@@ -193,12 +198,13 @@ export function Shell(props: ShellProps) {
     </aside>
 
     <div className="workspace">
-      <header className="topbar">
+      <header className={`topbar ${demo?'demo-topbar':''}`}>
         <div className="topbar-inner">
           <a className="mobile-brand brand-link" href="#today" aria-label="Align Today"><Wordmark /></a>
           <div className="breadcrumb"><span>Workspace</span><ChevronRight size={13} /><strong>{section === 'AI' ? 'Align AI' : section}</strong></div>
           {demo && <span className="demo-badge"><i /> Demo mode</span>}
           <div className="top-actions">
+            <button className="icon-button"aria-label="Quick capture with AI"title="Quick capture"onClick={()=>setScheduler('capture')}><Sparkles size={18}/></button>
             <button className="search-button" onClick={() => setModal('search')} aria-label="Search workspace">
               <Search size={17} /><span>Search</span><kbd>Ctrl K</kbd>
             </button>
@@ -241,7 +247,7 @@ export function Shell(props: ShellProps) {
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
             <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} generate={() => setGenerator('routine')} />
           </Suspense>
-          : section === 'AI' ? <Suspense fallback={<p className="muted" role="status">Loading your assistant…</p>}><AIAssistant demo={demo} /></Suspense>
+          : section === 'AI' ? <Suspense fallback={<p className="muted" role="status">Loading your assistant…</p>}><AIAssistant demo={demo} plan={setScheduler} /></Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>
     </div>
@@ -266,6 +272,7 @@ export function Shell(props: ShellProps) {
       }} />
     </Modal>}
     {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
+    {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} timezone={timezone} actions={props.schedulingActions}close={()=>setScheduler(null)}/></Suspense>}
     {modal === 'notifications' && <Modal title="Notifications" close={close}>
       {workspace.reminders.length ? <ul className="record-list">{workspace.reminders.map((reminder) =>
         <li className="summary-row" key={reminder.id}><span>{reminder.title}</span><small>{eventTime(reminder.remind_at, timezone)}</small></li>
