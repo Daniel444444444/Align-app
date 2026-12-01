@@ -18,9 +18,20 @@ async function domainURL(name) {
  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');modules.set(name,url);return url
 }
 const {buildAnalytics}=await import(await domainURL('analytics'))
+const {mergeFeedbackPreferences}=await import(await domainURL('feedback-preferences'))
 
 test('empty reviews use null rates and do not invent inactivity causes',()=>{
  const s=f.summarizeFeedback(empty());assert.equal(s.routines.percent,null);assert.equal(s.habits.percent,null);assert.equal(s.tasks.length,0);assert.ok(s.support[0].includes('Missing records do not prove'));assert.equal(f.defaultFeedbackSettings().proactive,false);assert.equal(f.defaultFeedbackSettings().share_analytics,false)
+})
+test('canonical refresh preserves unsaved privacy edits while adopting unedited fields and the latest version',()=>{
+ const previous={...f.defaultFeedbackSettings(),share_analytics:true,version:3},draft={...previous,share_analytics:false,daily:false},canonical={...previous,weekly:false,version:4}
+ const merged=mergeFeedbackPreferences(draft,previous,canonical)
+ assert.equal(merged.share_analytics,false);assert.equal(merged.daily,false);assert.equal(merged.weekly,false);assert.equal(merged.version,4)
+ assert.equal(canonical.share_analytics,true);assert.equal(previous.daily,true)
+ assert.deepEqual(mergeFeedbackPreferences(previous,previous,canonical),canonical)
+ assert.deepEqual(mergeFeedbackPreferences(merged,canonical,{...canonical,version:5}),{...merged,version:5})
+ assert.deepEqual(mergeFeedbackPreferences(null,null,canonical),canonical)
+ assert.deepEqual(mergeFeedbackPreferences(merged,canonical,previous),merged)
 })
 test('weekly habit quotas, rest days and custom finished days use actual effective states',()=>{
  const facts=empty();facts.habits=habitDays();let s=f.summarizeFeedback(facts);assert.equal(s.habits.done,4);assert.equal(s.habits.total,4);assert.equal(s.habits.percent,100)

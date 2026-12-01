@@ -6,6 +6,8 @@ If Stage 4C already works, continue with Stage 4D below. Run each migration once
 
 ## Enable Stage 4D in your existing Supabase project
 
+**December 1 review:** the preference form now keeps unsaved edits through an activity refresh. If the Stage 4D migration/deployment already succeeded, restart/refresh Align for this fix; no new query, function deployment or credentials are needed for this review.
+
 Real AI is still optional. Weekly metrics and rules-based reflections use your saved activity. Daily suggestions never make automatic paid API calls.
 
 1. In PowerShell, open the **new** migration:

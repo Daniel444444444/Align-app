@@ -106,7 +106,7 @@ export function Shell(props: ShellProps) {
   const [reviewOpen, setReviewOpen] = useState(() => window.location.hash.startsWith('#ai/review'))
   useEffect(() => {
     let active = true
-    void props.feedbackActions.preferences().then(p => { if (active) setFeedbackPreferences(p) }).catch(() => { /* The manual review shows setup/retry errors without blocking the workspace. */ })
+    void props.feedbackActions.preferences().then(p => { if (active) setFeedbackPreferences(current => current && current.version > p.version ? current : p) }).catch(() => { /* The manual review shows setup/retry errors without blocking the workspace. */ })
     const route = () => setReviewOpen(window.location.hash.startsWith('#ai/review'))
     window.addEventListener('hashchange', route)
     return () => { active = false; window.removeEventListener('hashchange', route) }

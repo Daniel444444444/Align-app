@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { dateKey, type Workspace } from '../lib/model'
 import { addHabitDays } from '../lib/habits'
-import { demoFeedbackFacts, weekStart, summarizeFeedback, reviewQuestions, type FeedbackSettings, type FeedbackActions, type FeedbackSummary, type FeedbackReport, type FeedbackRequest } from '../lib/feedback'
+import { demoFeedbackFacts, weekStart, summarizeFeedback, reviewQuestions, mergeFeedbackPreferences, type FeedbackSettings, type FeedbackActions, type FeedbackSummary, type FeedbackReport, type FeedbackRequest } from '../lib/feedback'
 import type { ScheduleAction } from '../lib/scheduling'
 
 interface FeedbackProps {
@@ -20,14 +20,22 @@ export function FeedbackScreen({ actions, preferences, saved, timezone, now, pla
   const [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState(''), [reload, setReload] = useState(0)
   const [last, setLast] = useState<FeedbackRequest | null>(null)
   const client = useRef(actions), controller = useRef<AbortController | null>(null)
+  const draftSettings = useRef(settings), canonicalSettings = useRef(preferences)
+  draftSettings.current = settings
+  function adoptPreferences(prefs: FeedbackSettings) {
+    if (canonicalSettings.current && prefs.version < canonicalSettings.current.version) return
+    const next = mergeFeedbackPreferences(draftSettings.current, canonicalSettings.current, prefs)
+    canonicalSettings.current = prefs; draftSettings.current = next; setSettings(next)
+    if (!prefs.share_analytics || !next.share_analytics) setUseAI(false)
+  }
   const preferencesDirty = Boolean(settings && preferences && (['proactive', 'daily', 'weekly', 'share_analytics'] as const).some(key => settings[key] !== preferences[key]))
   client.current = actions
-  useEffect(() => { setSettings(preferences) }, [preferences])
+  useEffect(() => { if (preferences) adoptPreferences(preferences) }, [preferences])
   useEffect(() => {
     let active = true; setLoading(true); setSummary(null); setError('')
     Promise.all([client.current.facts(week), client.current.history(), client.current.preferences()]).then(([facts, history, prefs]) => {
       if (!active) return
-      setSummary(summarizeFeedback(facts)); setReports(history); setSettings(prefs); saved(prefs)
+      setSummary(summarizeFeedback(facts)); setReports(history); adoptPreferences(prefs); saved(prefs)
     }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
     // Caller methods follow workspace changes through the ref; explicit refresh reloads canonical facts.
@@ -36,7 +44,7 @@ export function FeedbackScreen({ actions, preferences, saved, timezone, now, pla
   async function save() {
     if (!settings) return
     setSaving(true); setError(''); setNotice('')
-    try { const result = await actions.save(settings); saved(result); setSettings(result); setLast(null); setNotice('Feedback preferences saved.') }
+    try { const result = await actions.save(settings); canonicalSettings.current = result; draftSettings.current = result; saved(result); setSettings(result); setLast(null); setNotice('Feedback preferences saved.') }
     catch (e) { setError(e instanceof Error ? e.message : 'Preferences could not be saved. Your edits are kept for retry.') }
     finally { setSaving(false) }
   }

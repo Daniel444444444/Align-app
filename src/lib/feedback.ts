@@ -5,6 +5,7 @@ import { buildAnalytics } from './analytics'
 import { habitDay, habitDates, addHabitDays } from './habits'
 import { weekStart, summarizeFeedback, defaultFeedbackSettings, rulesFeedback, validateFeedbackRequest, type FeedbackSettings, type FeedbackFacts, type FeedbackReport, type FeedbackRequest } from '../../supabase/functions/_shared/feedback'
 export { weekStart, summarizeFeedback, defaultFeedbackSettings, reviewQuestions } from '../../supabase/functions/_shared/feedback'
+export { mergeFeedbackPreferences } from './feedback-preferences'
 export type { FeedbackSettings, FeedbackFacts, FeedbackReport, FeedbackRequest, FeedbackSummary } from '../../supabase/functions/_shared/feedback'
 export interface FeedbackActions {
   preferences(): Promise<FeedbackSettings>
