@@ -1,8 +1,45 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts and Stage 4C smart scheduling/quick capture.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback.
 
-If Stage 4B already works, continue with Stage 4C below. Run each migration once; do not repeat earlier successful setup.
+If Stage 4C already works, continue with Stage 4D below. Run each migration once; do not repeat earlier successful setup.
+
+## Enable Stage 4D in your existing Supabase project
+
+Real AI is still optional. Weekly metrics and rules-based reflections use your saved activity. Daily suggestions never make automatic paid API calls.
+
+1. In PowerShell, open the **new** migration:
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202611300001_ai_feedback.sql"
+   ```
+
+   In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your existing **Supabase → SQL Editor → New query**, paste, and click **Run** once. Expect **Success. No rows returned.** This adds feedback preferences, owner-scoped review evidence and saved reflections; it does not delete tasks, routines, goals or calendar records. Skip this exact file if it already succeeded. Do not repeat Stage 4A–4C migrations.
+
+2. In a **separate PowerShell tab** from the one running Align, run these lines separately. Use your existing project reference in place of `YOUR_PROJECT_REF`:
+
+   ```powershell
+   cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+   npx.cmd --yes supabase@latest functions deploy align-ai --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   ```
+
+   Confirm the existing Align project. If necessary, sign in with `npx.cmd supabase@latest login`. Keep verification codes and access tokens out of chat. This updates the same function. No new frontend environment values, provider key or billing setup is required for rules-based feedback.
+
+3. In the tab running Align, press **Ctrl+C**, answer **Y** if asked, then run **`npm.cmd run dev`**. Open the exact printed address. Go to **AI → Weekly review**, or **Profile and settings → Weekly review and feedback preferences**.
+
+## Manually verify Stage 4D without live AI
+
+1. Open **Weekly review**. Choose this week or a previous week. Completed tasks must match saved completion records. Routine percentages use recorded, non-skipped snapshot steps, not assumed missed dates. Habit rates count finished daily periods/full weeks, respect weekly quotas and exclude rest days. Open periods show observed check-ins separately. An empty denominator says **Not enough eligible records**. Today's unfinished week is labeled.
+2. Complete a disposable task/checklist/habit in its normal screen, return to the review and click **Refresh review**. Check the appropriate counts. Explicitly checked milestones appear in their completion week; completed preparation tasks must not claim a goal's outcome. Goal values and upcoming deadlines are labeled as current saved state even when viewing older weeks.
+3. Click any of the five reflection questions, then **Generate reflection**. Leave **Use live AI if configured** unchecked. Expect a **Rules-based reflection · no live AI called** label, actual evidence, cautious explanations and experiments. Expand **Supporting evidence**. Generating a reflection must not create or modify planner records. Refresh and reopen **Recent saved reflections** to verify persistence.
+4. Open **Preview next week's plan**, **Preview a lighter schedule** or **Break a task into steps**. These open the existing editable planner. The next-week button starts on next Monday. Choose your tasks; nothing changes until you generate, review, select and explicitly confirm. Reject a disposable preview and check nothing was saved. Approve another and check the existing task/calendar records, original deadlines and duplicate protection. **Review a routine** opens its normal detail/editor; only an explicit editor save changes it.
+5. Under **Feedback preferences**, enable proactive feedback, choose daily suggestions/weekly invitations, and click **Save feedback preferences**. Go to Today: its current date should show your enabled card/invitation, with no notification or background AI request. Refresh to verify settings persist. Disable just daily suggestions and then disable proactive feedback entirely; the card/invitations should disappear, while manual reviews remain accessible. Historical/future Today dates do not show a current daily suggestion.
+6. Sharing with live AI is a separate, initially off permission. Save it only if you want a live request later. Unchecking it clears the live selection. With no provider, reflections still use clearly labeled rules. Revoking permission prevents new live requests; existing saved reflections are retained. Do not enable a provider or billing just to finish this stage.
+7. In your real account, verify saved reflections/preferences survive sign-out/in, and a second account in a separate browser context cannot see them. Check phone scrolling, light/dark appearance and existing Tasks/Calendar/Routines/Habits/Goals/Analytics. Local database/provider fixtures and isolated demo browser checks are not proof of your hosted deployment or email/session setup.
+
+Reviews cover the current or last thirteen Monday-start weeks; only actual saved data is counted. Current goal values and upcoming deadlines are not historical snapshots. Suggestions describe possible experiments, not diagnoses or proof of causes. The latest 50 reflections are listed; deleting the associated AI conversation also deletes its saved reflections, while planner records stay intact. Requests use the existing five/minute and fifty/day UTC allowance, including rules mode/retries. A stopped request may need the existing 90-second stale lease before retry. New Generate requests create separate reflections; Retry uses the same request to avoid duplicate provider calls.
+
+The Analytics **Download weekly summary** remains structured `.json`, as requested; the new review screen does not change that export. Existing scheduling limits/approval checks remain. No push notifications, automatic edits, focus timer or Stage 5A functionality is added.
 
 ## Enable Stage 4C in your existing Supabase project
 
@@ -41,7 +78,7 @@ If Stage 4B already works, continue with Stage 4C below. Run each migration once
 
 Rules-based capture recognizes a bounded English grammar, not arbitrary language. Review unsupported/ambiguous phrases and estimates. Plans cover up to seven dates, one working window per day, up to 30 selected tasks/blocks and contiguous 5–480 minute blocks. Fixed/recurring/all-day events are protected. Approval creates only selected records or edits; independent new captures are not automatically deduplicated against similar existing tasks. There is no automatic schedule undo: edit saved tasks/events normally. The existing **five attempts/minute and fifty/day UTC** cap also covers planning/retries; wait if you reach it.
 
-When you eventually configure real AI, explicitly enable assistance and opt in to sharing selected planning facts if desired. Typed requests are shared with live AI; notes, journals, private descriptions, wellness logs and saved sleep settings are excluded from automatic provider context. Live model output is validated intent data; deterministic checks still control times and database writes. Hosted behavior and actual model quality/billing remain your manual verification. **Stage 4D has not started.**
+When you eventually configure real AI, explicitly enable assistance and opt in to sharing selected planning facts if desired. Typed requests are shared with live AI; notes, journals, private descriptions, wellness logs and saved sleep settings are excluded from automatic provider context. Live model output is validated intent data; deterministic checks still control times and database writes. Hosted behavior and actual model quality/billing remain your manual verification. Stage 4D feedback has its separate setup section above.
 
 ## Enable Stage 4B in your existing Supabase project
 

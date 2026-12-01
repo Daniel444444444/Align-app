@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises'
 import test from 'node:test'
 import ts from 'typescript'
 import {PGlite} from '@electric-sql/pglite'
-import {schedulingServiceURL} from './ai-modules.mjs'
+import {schedulingServiceURL,feedbackServiceURL} from './ai-modules.mjs'
 const compile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
 const uri=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64')
 const planURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/ai-plans.ts',import.meta.url),'utf8')))
@@ -12,7 +12,7 @@ const coreURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/
 const {samplePlan,validatePlan,validateGeneration,PLAN_SCHEMA,PLAN_INSTRUCTIONS}=await import(planURL)
 const productSpec=await readFile(new URL('../PRODUCT_SPEC.md',import.meta.url),'utf8')
 const {defaultContext}=await import(coreURL)
-const {createAIHandler}=await import(uri(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(planURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL))))
+const {createAIHandler}=await import(uri(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(planURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL))))
 test('structured routine and goal samples are valid and reject unknown, oversized or forged fields',()=>{
  for(const kind of ['routine','goal'])assert.deepEqual(validatePlan(samplePlan(kind),kind),samplePlan(kind))
  assert.throws(()=>validatePlan({...samplePlan('goal'),user_id:randomUUID()},'goal'),/invalid/)

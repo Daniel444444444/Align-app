@@ -15,6 +15,7 @@ import { applyDemoDashboard, emptyDashboard, type DashboardMutation } from './li
 import { updateDemoTaskFacts } from './lib/analytics'
 import { accountProposals, demoGeneration, changeDemoProposal, type ProposalActions } from './lib/ai-plans'
 import {accountScheduling,demoScheduleContext,generateDemoSchedule,changeDemoSchedule,defaultWorkSettings,type SchedulingActions}from'./lib/scheduling'
+import { accountFeedback, demoFeedbackFacts, demoFeedback, defaultFeedbackSettings, type FeedbackActions } from './lib/feedback'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -280,6 +281,22 @@ function WorkspaceScreen({ initial, session, account }: {
       }finally{mutationLock.current=false}
     },
   }
+  const feedbackActions: FeedbackActions = {
+    preferences: () => userId ? accountFeedback.preferences() : Promise.resolve(workspace.feedbackSettings ?? defaultFeedbackSettings()),
+    save: async settings => {
+      if (userId) return accountFeedback.save(settings)
+      if (settings.version !== (workspace.feedbackSettings?.version ?? 0)) throw Error('Feedback settings changed. Reload.')
+      const saved = { ...settings, version: settings.version + 1 }, next = { ...workspace, feedbackSettings: saved }
+      saveDemo(next); update(() => next); return saved
+    },
+    facts: week => userId ? accountFeedback.facts(week) : Promise.resolve().then(() => demoFeedbackFacts(workspace, week)),
+    history: () => userId ? accountFeedback.history() : Promise.resolve(workspace.feedbackReports ?? []),
+    generate: async (request, signal) => {
+      if (userId) return accountFeedback.generate(request, signal)
+      if (signal.aborted) throw Error('Reflection stopped.')
+      const result = demoFeedback(workspace, request); saveDemo(result.workspace); update(() => result.workspace); return result.report
+    },
+  }
   const proposalActions: ProposalActions = {
     list: () => userId ? accountProposals.list() : Promise.resolve(workspace.aiProposals ?? []),
     generate: async (input, signal) => {
@@ -395,6 +412,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    feedbackActions={feedbackActions}
     schedulingActions={schedulingActions}
     proposalActions={proposalActions}
     saveDashboard={saveDashboard}

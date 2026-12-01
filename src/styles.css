@@ -802,3 +802,14 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
   .demo-topbar .topbar-inner { position: relative; padding-bottom: 10px; }
   .demo-topbar .demo-badge { position: absolute; left: 14px; bottom: 1px; padding-block: 0; font-size: 9px; }
 }
+/* Reflection uses canonical metrics; secondary evidence stays collapsible. */
+.feedback-page { display: grid; gap: 20px; min-width: 0; }
+.feedback-page h2 { display: flex; gap: 8px; align-items: center; }
+.feedback-page li { margin-block: 8px; overflow-wrap: anywhere; }
+.feedback-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.feedback-number { display: block; font-size: 1.6rem; margin-block: 12px; }
+.feedback-answer { border-top: 1px solid var(--border); padding-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.daily-feedback { margin-bottom: 20px; }
+.plan-switch > a { display: inline-block; padding: 9px 14px; border-radius: 10px; text-decoration: none; }
+.plan-switch > a.active { background: var(--violet-bg); color: var(--violet-text); }
+@media(max-width: 620px) { .feedback-metrics { grid-template-columns: 1fr; } }

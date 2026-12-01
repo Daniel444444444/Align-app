@@ -16,6 +16,7 @@ import type { GoalActions } from '../lib/goals'
 import type { DashboardMutation } from '../lib/dashboard'
 import type { PlanKind, ProposalActions } from '../lib/ai-plans'
 import type {ScheduleAction,SchedulingActions}from'../lib/scheduling'
+import type { FeedbackActions, FeedbackSettings } from '../lib/feedback'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -26,6 +27,8 @@ const AnalyticsScreen = lazy(() => import('./Analytics').then((module) => ({ def
 const AIAssistant = lazy(() => import('./AIAssistant').then((module) => ({ default: module.AIAssistant })))
 const AIPlanGenerator = lazy(() => import('./AIPlanGenerator').then(module => ({ default: module.AIPlanGenerator })))
 const SmartPlanner=lazy(()=>import('./SmartPlanner').then(module=>({default:module.SmartPlanner})))
+const FeedbackScreen = lazy(() => import('./Feedback').then(module => ({ default: module.FeedbackScreen })))
+const DailyFeedback = lazy(() => import('./Feedback').then(module => ({ default: module.DailyFeedback })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -43,10 +46,12 @@ const navigation = [
 function currentSection(): Section {
   if (window.location.hash.startsWith('#plan/')) return 'Plan'
   if (window.location.hash.startsWith('#goals/')) return 'Goals'
+  if (window.location.hash.startsWith('#ai/')) return 'AI'
   return navigation.find(({ label }) => `#${label.toLowerCase()}` === window.location.hash)?.label ?? 'Today'
 }
 
 interface ShellProps {
+  feedbackActions: FeedbackActions
   schedulingActions: SchedulingActions
   proposalActions: ProposalActions
   saveDashboard: (mutation: DashboardMutation) => Promise<void>
@@ -96,6 +101,16 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
+  const [schedulerDate, setSchedulerDate] = useState<string | undefined>()
+  const [feedbackPreferences, setFeedbackPreferences] = useState<FeedbackSettings | null>(null)
+  const [reviewOpen, setReviewOpen] = useState(() => window.location.hash.startsWith('#ai/review'))
+  useEffect(() => {
+    let active = true
+    void props.feedbackActions.preferences().then(p => { if (active) setFeedbackPreferences(p) }).catch(() => { /* The manual review shows setup/retry errors without blocking the workspace. */ })
+    const route = () => setReviewOpen(window.location.hash.startsWith('#ai/review'))
+    window.addEventListener('hashchange', route)
+    return () => { active = false; window.removeEventListener('hashchange', route) }
+  }, [])
   const[scheduler,setScheduler]=useState<ScheduleAction|null>(null)
   const [generator, setGenerator] = useState<PlanKind | null>(null)
   const { workspace, now, demo, email, pendingTask, status, failure, toggle, add, updatePreferences, account, previewOnboarding } = props
@@ -217,6 +232,8 @@ export function Shell(props: ShellProps) {
         </div>
       </header>
       <main className="main-content" id="main-content">
+        {section === 'Today' && feedbackPreferences?.proactive && <Suspense fallback={null}><DailyFeedback workspace={workspace} now={now} preferences={feedbackPreferences} plan={setScheduler} /></Suspense>}
+        {section === 'AI' && <div className="plan-switch" role="group" aria-label="AI section"><a className={!reviewOpen ? 'active' : ''} href="#ai">Assistant</a><a className={reviewOpen ? 'active' : ''} href="#ai/review">Weekly review</a></div>}
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
         {section === 'Plan' && <div className="plan-switch" role="group" aria-label="Plan section">
@@ -247,6 +264,7 @@ export function Shell(props: ShellProps) {
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
             <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} generate={() => setGenerator('routine')} />
           </Suspense>
+          : section === 'AI' && reviewOpen ? <Suspense fallback={<p role="status">Loading your weekly review…</p>}><FeedbackScreen revision={workspace} actions={props.feedbackActions} preferences={feedbackPreferences} saved={setFeedbackPreferences} timezone={timezone} now={now} plan={(action, date) => { setSchedulerDate(date); setScheduler(action) }} /></Suspense>
           : section === 'AI' ? <Suspense fallback={<p className="muted" role="status">Loading your assistant…</p>}><AIAssistant demo={demo} plan={setScheduler} /></Suspense>
           : <Sections section={section} workspace={workspace} demo={demo} />}
       </main>
@@ -272,7 +290,7 @@ export function Shell(props: ShellProps) {
       }} />
     </Modal>}
     {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
-    {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} timezone={timezone} actions={props.schedulingActions}close={()=>setScheduler(null)}/></Suspense>}
+    {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined)}}/></Suspense>}
     {modal === 'notifications' && <Modal title="Notifications" close={close}>
       {workspace.reminders.length ? <ul className="record-list">{workspace.reminders.map((reminder) =>
         <li className="summary-row" key={reminder.id}><span>{reminder.title}</span><small>{eventTime(reminder.remind_at, timezone)}</small></li>
@@ -286,6 +304,7 @@ export function Shell(props: ShellProps) {
       }} />
       <div className="settings-footer">
         <button className="text-button" onClick={() => { close(); window.location.hash = 'goals/analytics' }}>Analytics <ChevronRight size={15} /></button>
+        <button className="text-button" onClick={() => { close(); window.location.hash = 'ai/review' }}>Weekly review and feedback preferences <ChevronRight size={15} /></button>
         {previewOnboarding && <button className="text-button" onClick={previewOnboarding}>Preview onboarding</button>}
         <button className="text-button" onClick={() => { close(); account() }}>
           {demo ? <LogIn size={17} /> : <LogOut size={17} />}{demo ? 'Account access' : 'Sign out'}

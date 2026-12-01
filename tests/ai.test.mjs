@@ -4,13 +4,13 @@ import{readFile,readdir}from'node:fs/promises'
 import test from'node:test'
 import ts from'typescript'
 import{PGlite}from'@electric-sql/pglite'
-import {schedulingServiceURL} from './ai-modules.mjs'
+import {schedulingServiceURL,feedbackServiceURL} from './ai-modules.mjs'
 const compile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
 const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64')
 const coreURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-core.ts',import.meta.url),'utf8')))
 const{defaultContext,validateOptions,validateAIInput,providerInput,ALIGN_AI_SYSTEM,AI_LIMITS}=await import(coreURL)
 const plansURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-plans.ts',import.meta.url),'utf8')))
-const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)))
+const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL)))
 const{createAIHandler,consumeProvider}=await import(serviceURL)
 const productSpec=await readFile(new URL('../PRODUCT_SPEC.md',import.meta.url),'utf8')
 
