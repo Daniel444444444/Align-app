@@ -6,6 +6,8 @@ If Stage 4D already works, continue with Stage 5A below. Run each migration once
 
 ## Enable Stage 5A Focus
 
+**Stage 5A review:** if the Focus migration already succeeded, there is no new query or deployment for this review. The application code is unchanged; remaining checks are on your real account/devices.
+
 This stage needs **one new SQL query**, then an Align restart. **Do not redeploy `align-ai`** for Focus; no AI provider, new credentials or environment settings are required.
 
 1. In a setup PowerShell tab, open the new file:
