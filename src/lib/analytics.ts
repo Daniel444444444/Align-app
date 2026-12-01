@@ -2,6 +2,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { dateKey, type Task, type Workspace } from './model'
 import { addHabitDays, habitDates, habitDay, habitWeek, weekProgress } from './habits'
 import { goalSummary, milestoneProgress } from './goals'
+import { focusStatistics } from './focus'
 
 export interface TaskCompletionFact { task_id: string; completed_at: string; completed_on: string; due_date: string | null; timezone: string; title: string; category: string; deadline_known: boolean }
 export interface AnalyticsRange { from: string; to: string }
@@ -91,7 +92,9 @@ export function buildAnalytics(workspace: Workspace, requestedRange: AnalyticsRa
   const habitRate = countRate(habits.reduce((sum, row) => sum + row.done, 0), habits.reduce((sum, row) => sum + row.total, 0))
   const goals = workspace.goals.map(goal => ({ goal, summary: goalSummary(goal, workspace, today), milestones: goal.milestones.map(milestone => ({ milestone, ...milestoneProgress(milestone, workspace.tasks) })),
     entries: goal.history.filter(entry => within(dateKey(new Date(entry.logged_at), workspace.preferences.timezone))) }))
-  return { range, tasks, onTime: countRate(comparable.filter(fact => fact.completed_on <= fact.due_date!).length, comparable.length),
+  const focus = focusStatistics(workspace.focus?.sessions ?? [], range.from, range.to, workspace.preferences.timezone)
+  const screenDays = (workspace.focus?.screen_days ?? []).filter(day => within(day.log_date))
+  return { range, focus, screenDays, tasks, onTime: countRate(comparable.filter(fact => fact.completed_on <= fact.due_date!).length, comparable.length),
     unknownDeadlines: tasks.filter(fact => !fact.deadline_known).length, noDeadlines: tasks.filter(fact => fact.deadline_known && !fact.due_date).length,
     routines: { rate: countRate(routineStepsDone, routineStepsTotal), complete: routineComplete, total: routineEligible, skipped, occurrences: routines },
     habits, habitRate, goals, daily, categories: [...categories.values()].sort((a, b) => a.category.localeCompare(b.category)) }
@@ -123,6 +126,6 @@ export function weeklyStatistics(workspace: Workspace, today: string) {
     goals: data.goals.map(({ goal, summary, milestones }) => ({ id: goal.id, title: goal.title, kind: goal.kind, current: summary.current, target: summary.target, percent: summary.percent, achieved: Boolean(goal.completed_at),
       milestones: milestones.map(({ milestone, percent }) => ({ id: milestone.id, title: milestone.title, preparation_percent: percent, explicitly_completed: Boolean(milestone.completed_at) })) })),
     activity: data.daily, categories: data.categories,
-    definitions: { tasks: 'Current completion facts; reopening/deletion retracts completion.', on_time: 'Only captured deadlines; compare completion local date with deadline at completion.', routines: 'Recorded non-skipped occurrence steps; unrecorded dates unknown.', habits: 'Finished scheduled days and full finished weeks only; open/partial periods excluded.', goals: 'Current saved goal snapshot, not a historical reconstruction.' },
-    future_metrics: { focus_time: { status: 'not_available', value: null }, screen_time: { status: 'not_available', value: null }, mood: { status: 'not_available', value: null }, sleep: { status: 'not_available', value: null } } }
+    definitions: { focus_time: 'Confirmed focus minutes allocated by active intervals to account-local dates; excludes breaks, pauses, active and discarded sessions. Legacy records without intervals use completion date.', screen_time: 'Self-reported minutes on recorded dates only; unrecorded days unknown, not device-wide measurement.', tasks: 'Current completion facts; reopening/deletion retracts completion.', on_time: 'Only captured deadlines; compare completion local date with deadline at completion.', routines: 'Recorded non-skipped occurrence steps; unrecorded dates unknown.', habits: 'Finished scheduled days and full finished weeks only; open/partial periods excluded.', goals: 'Current saved goal snapshot, not a historical reconstruction.' },
+    future_metrics: { focus_time: { status: workspace.focus ? 'available' : 'not_available', value: workspace.focus ? data.focus.seconds / 60 : null }, screen_time: { status: workspace.focus ? 'manual_only' : 'not_available', value: workspace.focus && data.screenDays.length ? data.screenDays.reduce((n, d) => n + d.minutes, 0) : null }, mood: { status: 'not_available', value: null }, sleep: { status: 'not_available', value: null } } }
 }

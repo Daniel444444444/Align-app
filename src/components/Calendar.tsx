@@ -21,7 +21,14 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
   const [view, setView] = useState<CalendarView>(() => matchMedia('(max-width: 760px)').matches ? 'Agenda' : 'Week')
   const [filter, setFilter] = useState('')
   const [editor, setEditor] = useState<{ draft: CalendarEvent; occurrence: CalendarOccurrence | null } | null>(() => {
+    const query = new URLSearchParams(window.location.hash.split('?')[1]), focusMinutes = Number(query.get('focus'))
     const task = workspace.tasks.find(item => item.id === initialTaskId)
+    if (query.has('focus') && Number.isInteger(focusMinutes) && focusMinutes >= 1 && focusMinutes <= 240) {
+      const goal = workspace.goals.find(g => g.id === query.get('goal'))
+      try { const starts_at = localInstant(initialDate ?? today, '09:00', timezone, true)
+        return { occurrence: null, draft: normalizeEvent({ id: crypto.randomUUID(), title: `Focus${task ? ' · ' + task.title : goal ? ' · ' + goal.title : ''}`, category: 'Focus', starts_at, ends_at: new Date(Date.parse(starts_at) + focusMinutes * 60000).toISOString(), task_id: task?.id ?? null, version: 0 }, timezone) }
+      } catch { return null }
+    }
     if (!task) {
       const query = new URLSearchParams(window.location.hash.split('?')[1])
       const root = workspace.events.find(event => event.id === query.get('event'))
@@ -40,7 +47,9 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
   const timeline = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const query = new URLSearchParams(window.location.hash.split('?')[1])
-    if (!initialTaskId && !query.has('event')) return
+    if (!initialTaskId && !query.has('event') && !query.has('focus')) return
+    query.delete('focus')
+    query.delete('goal')
     query.delete('task')
     query.delete('event')
     query.delete('occurrence')

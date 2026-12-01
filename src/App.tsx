@@ -16,6 +16,8 @@ import { updateDemoTaskFacts } from './lib/analytics'
 import { accountProposals, demoGeneration, changeDemoProposal, type ProposalActions } from './lib/ai-plans'
 import {accountScheduling,demoScheduleContext,generateDemoSchedule,changeDemoSchedule,defaultWorkSettings,type SchedulingActions}from'./lib/scheduling'
 import { accountFeedback, demoFeedbackFacts, demoFeedback, defaultFeedbackSettings, type FeedbackActions } from './lib/feedback'
+import { accountFocus, demoFocusClient, demoFocusKey } from './lib/focus-client'
+import { activeFocus, mergeFocusData, focusStatistics, type FocusActions, type FocusData } from './lib/focus'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -61,6 +63,25 @@ function WorkspaceScreen({ initial, session, account }: {
   const userId = session?.user.id
   const { preferences, activityDate } = workspace
   const today = dateKey(now, preferences.timezone)
+  const focusClient = useRef(userId ? accountFocus : demoFocusClient(workspace))
+  focusClient.current = userId ? accountFocus : demoFocusClient(workspace)
+  const focusDataRef = useRef(workspace.focus); focusDataRef.current = workspace.focus
+  function applyFocus(data: FocusData) { setWorkspace(current => { const focus = mergeFocusData(current.focus, data), date = dateKey(new Date(focus.server_now), current.preferences.timezone); return { ...current, focus, focusMinutes: Math.floor(focusStatistics(focus.sessions, date, date, current.preferences.timezone).seconds / 60) } }) }
+  const focusBusy = useRef(false)
+  const focusActions: FocusActions = {
+    refresh: async () => applyFocus(await focusClient.current.read()),
+    mutate: async command => { if (focusBusy.current) throw Error('A focus change is saving. Try again shortly.'); focusBusy.current = true; try { applyFocus(await focusClient.current.mutate(command)) } catch (error) { void focusClient.current.read().then(applyFocus).catch(() => {}); throw error } finally { focusBusy.current = false } },
+    saveDay: async day => applyFocus(await focusClient.current.day(day)),
+    savePlan: async plan => applyFocus(await focusClient.current.plan(plan)),
+  }
+  useEffect(() => {
+    let active = true
+    const refresh = () => { if (document.visibilityState === 'hidden') return; void focusClient.current.read().then(data => { if (active) applyFocus(data) }).catch(error => { if (active && (activeFocus(focusDataRef.current) || location.hash.startsWith('#wellness'))) setFailure(errorMessage(error)) }) }
+    const storage = (event: StorageEvent) => { if (!userId && event.key === demoFocusKey) refresh() }
+    refresh(); const timer = window.setInterval(() => { if (activeFocus(focusDataRef.current)) refresh() }, 15000)
+    window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh); window.addEventListener('storage', storage)
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('storage', storage) }
+  }, [userId])
   useTheme(preferences.theme)
 
   useEffect(() => {
@@ -89,6 +110,7 @@ function WorkspaceScreen({ initial, session, account }: {
       if (active) {
         setWorkspace((current) => ({
           ...next, preferences: current.preferences,
+          focus: next.focus ? mergeFocusData(current.focus, next.focus) : current.focus,
           routines: next.routines,
         }))
         setFailure('')
@@ -412,6 +434,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    focusActions={focusActions}
     feedbackActions={feedbackActions}
     schedulingActions={schedulingActions}
     proposalActions={proposalActions}

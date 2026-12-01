@@ -1,8 +1,39 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, and Stage 5A Focus/manual distraction planning.
 
-If Stage 4C already works, continue with Stage 4D below. Run each migration once; do not repeat earlier successful setup.
+If Stage 4D already works, continue with Stage 5A below. Run each migration once; do not repeat earlier successful setup.
+
+## Enable Stage 5A Focus
+
+This stage needs **one new SQL query**, then an Align restart. **Do not redeploy `align-ai`** for Focus; no AI provider, new credentials or environment settings are required.
+
+1. In a setup PowerShell tab, open the new file:
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202612010001_focus_system.sql"
+   ```
+
+   In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your existing **Supabase → SQL Editor → New query**, paste, and click **Run** once. Expect **Success. No rows returned.** This adds the timer and manual tracking APIs, restricts direct timer writes, preserves earlier completed focus amounts and classifies old unfinished pre-timer rows as discarded. It does not delete tasks, goals or calendar records. Skip this exact file if it already succeeded; do not rerun Stage 4 migrations.
+
+2. In the PowerShell tab running Align, press **Ctrl+C**, answer **Y** if asked, then run **`npm.cmd run dev`**. Keep that tab open and open the exact printed address. Go to **Wellness → Focus**, or **Today → Start Focus**.
+
+## Manually verify Stage 5A
+
+1. Try **Pomodoro · 25 min**, **50 min focus**, **90 min focus**, and custom minutes. For a quick test choose **1 minute**. Select an existing task and optionally a goal, then click **Start session**. Alternatively open a saved task's details and use **Start Focus**; this preselects the task and lets you choose duration before starting.
+2. Let it run for about ten seconds, click **Pause**, and note the remaining time. Navigate to Today and return using **Focus paused · return**. Refresh: the paused time should remain. Wait and then resume; paused time must not count. Try **Enter minimal view / Exit minimal view**. Optional **Play soft noise** and its volume control require a click; sound stops on pause, leaving or hiding Focus and does not restart automatically.
+3. While running, switch to another tab or briefly background the browser. Return or refresh: time should be calculated from the saved end, not restart. On a second window/device signed into the same account, **Refresh focus** should show the same session and prevent another active session. Changes may take up to the 15-second active polling interval to appear across windows; stale commands reject rather than overwrite.
+4. At zero, check that nothing is counted yet. Click **Confirm session → Save completed time**. It should appear once in history and **Focus today/this week**, and in **Goals → Analytics → Confirmed focus time**. Refresh and sign out/back in: the confirmed record should remain. The linked task/goal must remain unchanged. Returning late caps time at the chosen duration, not the full time away.
+5. Start another session and end it early: **End session → Save completed time** records only elapsed active time. Try another and choose **Discard session**: it remains labeled in history but contributes no focus minutes. Run a short/long break: its confirmed time is break history, not focus Analytics.
+6. With no active session, choose duration/task/goal and click **Schedule focus on Calendar**. Review the date/time, choose an available slot and **Save event**. It should be a normal editable Focus-category block linked to the original task when selected, with the task deadline unchanged. It must not start a timer, create a new task or count as completed focus. Refresh should not reopen an extra draft. Goal-only blocks show the chosen goal title; they do not create another goal relationship.
+7. In **Screen time · manual planning**, enter total minutes and distracting minutes (part of total) for today, then save. Add a personal goal and planned daily distracting minutes. Refresh and check persistence. Edit an entry: there should remain one row for that date. Excess/negative/future values should fail without replacing saved data. Clear the optional planned-minutes field and save to disable that personal target.
+8. Use another account in a separate browser context: it must not see or change the first account's focus or manual records. Check phone/tablet layouts, light/dark appearance, and previous Tasks/Calendar/Routines/Habits/Goals/AI behavior. Live multi-device sign-ins, actual long browser/device sleep, and your audio hardware still need real-device verification; isolated demo/clock tests and SQL fixtures are not hosted-account evidence.
+
+Confirmed focus is split across local dates by actual active intervals, including midnight/DST; pauses/breaks/discarded/unconfirmed sessions are excluded. Session history retains its original timezone; charts use your current account timezone. Older completions without intervals retain their saved amount and use a labeled completion-date allocation. The history UI reveals 30 rows at a time, but the current API loads the owner's full history; large histories may need server pagination before launch.
+
+Account changes require connectivity. During an outage, the displayed countdown is a projection from the last saved clock; retry the same action or Refresh focus after reconnecting. There is no guaranteed closed-browser/background alarm or notification delivery in this stage. Sound may be suspended by the browser and is not a timer source. Demo focus storage needs Web Locks support (current Edge/Chrome over localhost/HTTPS); it is separate from real account data.
+
+Manual screen time is self-reported and cannot verify device usage, block apps or enforce a limit. Missing dates are unknown. Analytics keeps its `.json` download; focus availability now contains actual confirmed minutes, and screen-time availability is labeled **manual_only**. No paid AI calls or new sharing permissions are involved. **Stage 5B has not started.**
 
 ## Enable Stage 4D in your existing Supabase project
 

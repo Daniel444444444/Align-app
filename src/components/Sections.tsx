@@ -22,9 +22,9 @@ export function Sections({ section, workspace, demo }: {
     <section className="welcome"><h1>Wellness<span className="greeting-period">.</span></h1><p>See today’s focus and mood records.</p></section>
     <div className="dashboard-grid">
       <section className="card panel"><div className="panel-heading"><IconTile icon={Timer} /><h2>Focus time</h2></div>
-        <p className="wellness-value">{workspace.focusMinutes} <span>min today</span></p><Empty>The focus timer arrives in Stage 5.</Empty></section>
+        <p className="wellness-value">{workspace.focusMinutes} <span>min today</span></p><a className="text-button" href="#wellness/focus">Open Focus</a></section>
       <section className="card panel"><div className="panel-heading"><IconTile icon={Heart} tone="peach" /><h2>Mood check-in</h2></div>
-        <p className="wellness-value">{workspace.mood ? `${workspace.mood} / 5` : 'No mood logged today'}</p><Empty>Daily check-ins arrive in Stage 5.</Empty></section>
+        <p className="wellness-value">{workspace.mood ? `${workspace.mood} / 5` : 'No mood logged today'}</p><Empty>Daily check-ins arrive in Stage 5B.</Empty></section>
     </div>
   </>
   return <>

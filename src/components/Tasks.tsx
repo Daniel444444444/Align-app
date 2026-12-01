@@ -215,6 +215,7 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
       </div>
     </div>
     {editor && <Modal title={editor.version ? 'Edit task' : 'New task'} close={() => setEditor(null)}>
+      {editor.version > 0 && <a className="button secondary" href={`#wellness/focus?task=${encodeURIComponent(editor.id)}`}>Start Focus</a>}
       <TaskForm task={editor} workspace={workspace} save={async (task) => { await actions.save(task); setEditor(null) }} />
     </Modal>}
     {projectEditor && <Modal title={projectEditor.version ? 'Edit project' : 'New project'} close={() => setProjectEditor(null)}>

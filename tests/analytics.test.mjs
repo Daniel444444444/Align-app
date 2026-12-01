@@ -17,6 +17,12 @@ const { newHabit } = await import(await moduleURL('habits')), { newGoal, newMile
 const base = () => ({ preferences: { timezone: 'America/Los_Angeles' }, tasks: [], taskFacts: [], habits: [], habitLogs: [], habitRevisions: [], routines: [], routineDefinitions: [], goals: [] })
 const task = (changes = {}) => ({ id: randomUUID(), title: 'Saved task', category: 'School', completed_at: '2026-11-16T20:00:00Z', due_date: '2026-11-16', ...changes })
 const range = { from: '2026-11-16', to: '2026-11-22' }, today = '2026-11-23'
+test('focus analytics uses confirmed intervals while manual screen records retain missing-date semantics and structured export', () => {
+ const w=base(),session={id:randomUUID(),kind:'focus',status:'completed',elapsed_seconds:60,completed_at:'2026-11-22T08:00:30Z',segments:[{start:'2026-11-22T07:59:30Z',end:'2026-11-22T08:00:30Z'}]}
+ w.focus={sessions:[session,{...session,id:randomUUID(),kind:'short_break'},{...session,id:randomUUID(),status:'running'},{...session,id:randomUUID(),status:'cancelled'}],screen_days:[{log_date:'2026-11-20',minutes:120,distracting_minutes:30},{log_date:'2026-11-21',minutes:0,distracting_minutes:0}]}
+ const data=buildAnalytics(w,range,today);assert.equal(data.focus.seconds,60);assert.equal(data.focus.daily.find(d=>d.date==='2026-11-21').seconds,30);assert.equal(data.focus.daily.find(d=>d.date==='2026-11-22').seconds,30);assert.equal(data.screenDays.length,2)
+ const summary=weeklyStatistics(w,'2026-11-22');assert.equal(summary.schema_version,1);assert.equal(summary.future_metrics.focus_time.status,'available');assert.equal(summary.future_metrics.focus_time.value,1);assert.equal(summary.future_metrics.screen_time.status,'manual_only');assert.equal(summary.future_metrics.screen_time.value,120);assert.equal(summary.future_metrics.sleep.value,null)
+})
 
 test('empty and invalid analytics ranges do not fabricate percentages', () => {
   const d = buildAnalytics(base(), range, today)

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Bell, CalendarDays, ChevronRight, CircleHelp, Heart, LayoutGrid, LogIn, LogOut,
-  Plus, Search, Settings2, Sparkles, Target, UserRound,
+  Plus, Search, Settings2, Sparkles, Target, Timer, UserRound,
 } from 'lucide-react'
 import { dateKey, eventTime, todayRecords, type Preferences, type Priority, type Task, type Workspace } from '../lib/model'
 import { Dashboard, type Section } from './Dashboard'
@@ -17,6 +17,7 @@ import type { DashboardMutation } from '../lib/dashboard'
 import type { PlanKind, ProposalActions } from '../lib/ai-plans'
 import type {ScheduleAction,SchedulingActions}from'../lib/scheduling'
 import type { FeedbackActions, FeedbackSettings } from '../lib/feedback'
+import { activeFocus, type FocusActions } from '../lib/focus'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -29,6 +30,7 @@ const AIPlanGenerator = lazy(() => import('./AIPlanGenerator').then(module => ({
 const SmartPlanner=lazy(()=>import('./SmartPlanner').then(module=>({default:module.SmartPlanner})))
 const FeedbackScreen = lazy(() => import('./Feedback').then(module => ({ default: module.FeedbackScreen })))
 const DailyFeedback = lazy(() => import('./Feedback').then(module => ({ default: module.DailyFeedback })))
+const FocusScreen = lazy(() => import('./Focus').then(module => ({ default: module.FocusScreen })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -47,10 +49,12 @@ function currentSection(): Section {
   if (window.location.hash.startsWith('#plan/')) return 'Plan'
   if (window.location.hash.startsWith('#goals/')) return 'Goals'
   if (window.location.hash.startsWith('#ai/')) return 'AI'
+  if (window.location.hash.startsWith('#wellness/')) return 'Wellness'
   return navigation.find(({ label }) => `#${label.toLowerCase()}` === window.location.hash)?.label ?? 'Today'
 }
 
 interface ShellProps {
+  focusActions: FocusActions
   feedbackActions: FeedbackActions
   schedulingActions: SchedulingActions
   proposalActions: ProposalActions
@@ -101,6 +105,9 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
+  const [wellnessOverview, setWellnessOverview] = useState(() => location.hash.startsWith('#wellness/overview'))
+  const [focusTask, setFocusTask] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
+  const [focusGoal, setFocusGoal] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
   const [schedulerDate, setSchedulerDate] = useState<string | undefined>()
   const [feedbackPreferences, setFeedbackPreferences] = useState<FeedbackSettings | null>(null)
   const [reviewOpen, setReviewOpen] = useState(() => window.location.hash.startsWith('#ai/review'))
@@ -132,6 +139,9 @@ export function Shell(props: ShellProps) {
 
   useEffect(() => {
     function change() {
+      setWellnessOverview(location.hash.startsWith('#wellness/overview'))
+      setFocusTask(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
+      setFocusGoal(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
       setSection(currentSection())
       setPlanTab(window.location.hash.startsWith('#plan/calendar') ? 'calendar' : 'tasks')
       if(window.location.hash.startsWith('#plan/tasks?view=all')){setPlanView('All Tasks');setPlanReset(current=>current+1)}
@@ -232,8 +242,10 @@ export function Shell(props: ShellProps) {
         </div>
       </header>
       <main className="main-content" id="main-content">
+        {activeFocus(workspace.focus) && <a className="button secondary focus-active-link" href="#wellness/focus"><Timer size={15} />{activeFocus(workspace.focus)!.status === 'paused' ? 'Focus paused · return' : 'Session active · return'}</a>}
         {section === 'Today' && feedbackPreferences?.proactive && <Suspense fallback={null}><DailyFeedback workspace={workspace} now={now} preferences={feedbackPreferences} plan={setScheduler} /></Suspense>}
         {section === 'AI' && <div className="plan-switch" role="group" aria-label="AI section"><a className={!reviewOpen ? 'active' : ''} href="#ai">Assistant</a><a className={reviewOpen ? 'active' : ''} href="#ai/review">Weekly review</a></div>}
+        {section === 'Wellness' && <div className="plan-switch" role="group" aria-label="Wellness section"><a className={!wellnessOverview ? 'active' : ''} href="#wellness/focus">Focus</a><a className={wellnessOverview ? 'active' : ''} href="#wellness/overview">Overview</a></div>}
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
         {section === 'Plan' && <div className="plan-switch" role="group" aria-label="Plan section">
@@ -247,6 +259,8 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={goalsTab === 'analytics'} className={goalsTab === 'analytics' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/analytics' }}>Analytics</button>
         </div>}
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} navigate={navigate} saveDashboard={props.saveDashboard} quickAdd={() => setModal('add')} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
+          : section === 'Wellness' && wellnessOverview ? <Sections section="Wellness" workspace={workspace} demo={demo} />
+          : section === 'Wellness' ? <Suspense fallback={<p role="status">Loading focus…</p>}><FocusScreen workspace={workspace} actions={props.focusActions} initialTask={focusTask} initialGoal={focusGoal} /></Suspense>
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} initialTaskId={calendarTask} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}

@@ -60,7 +60,7 @@ function demoWorkspace(now: Date): Workspace {
         history: [{ id: crypto.randomUUID(), value: 6, notes: 'Sample logged reading', logged_at: now.toISOString(), entry_kind: 'amount', unit: 'books' }] }, today),
     ],
     mood: null,
-    focusMinutes: 25,
+    focusMinutes: 0,
     reminders: [],
   }
 }

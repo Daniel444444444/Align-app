@@ -7,6 +7,7 @@ import { normalizeHabit, type HabitData, type HabitMutation, type HabitCheck } f
 import { normalizeGoal, type GoalMutation, type GoalData } from './goals'
 import type { DashboardData, DashboardMutation } from './dashboard'
 import type { TaskCompletionFact } from './analytics'
+import { focusStatistics, type FocusData } from './focus'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -37,7 +38,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202611300001_ai_feedback.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202612010001_focus_system.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -75,10 +76,6 @@ export async function loadAccount(userId: string) {
 export async function loadWorkspace(userId: string, preferences: Preferences, now: Date): Promise<Workspace> {
   const client = backend()
   const today = dateKey(now, preferences.timezone)
-  // Query a UTC window wide enough to include any local date, then match the exact local day.
-  const utcMidnight = Date.parse(`${today}T00:00:00Z`)
-  const earliest = new Date(utcMidnight - 86_400_000).toISOString()
-  const latest = new Date(utcMidnight + 2 * 86_400_000).toISOString()
   const [tasks, events, routines, habits, goals, mood, focus, reminders, projects, categories, dashboard, taskFacts] = await Promise.all([
     client.rpc('task_records'),
     client.rpc('calendar_records'),
@@ -86,7 +83,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.rpc('habit_records'),
     client.rpc('goal_records'),
     client.from('mood_logs').select('mood').eq('user_id', userId).eq('log_date', today).maybeSingle(),
-    client.from('focus_sessions').select('elapsed_seconds,completed_at').eq('user_id', userId).gte('completed_at', earliest).lt('completed_at', latest),
+    client.rpc('focus_records'),
     client.from('reminders').select('id,title,remind_at').eq('user_id', userId).is('read_at', null).lte('remind_at', now.toISOString()).order('remind_at', { ascending: false }).limit(20),
     client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
     client.from('categories').select('title').eq('user_id', userId).order('title'),
@@ -102,6 +99,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     taskFacts: (taskFacts.data ?? []) as TaskCompletionFact[],
     dashboard: dashboard.data as DashboardData,
     preferences,
+    focus: { ...(focus.data as FocusData), received_at: Date.now() },
     tasks: (tasks.data ?? []).map(normalizeTask),
     projects: projects.data ?? [],
     categories: (categories.data ?? []).map((category) => category.title),
@@ -111,9 +109,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     habits: habitData.habits, habitLogs: habitData.logs, habitRevisions: habitData.revisions,
     goals: (goals.data ?? []).map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, today)),
     mood: mood.data?.mood ?? null,
-    focusMinutes: Math.floor((focus.data ?? []).filter((session) =>
-      dateKey(new Date(session.completed_at), preferences.timezone) === today
-    ).reduce((sum, session) => sum + session.elapsed_seconds, 0) / 60),
+    focusMinutes: Math.floor(focusStatistics((focus.data as FocusData).sessions, today, today, preferences.timezone).seconds / 60),
     reminders: reminders.data ?? [],
   }
 }
