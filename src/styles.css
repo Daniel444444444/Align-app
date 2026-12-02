@@ -840,3 +840,16 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 .overwhelm-action p { color: var(--muted); margin-top: 8px; }
 .wellness-support-notice { border-left: 3px solid var(--accent); }
 @media(prefers-reduced-motion: reduce) { .calm-orb { transform: none !important; transition: none; box-shadow: none; } }
+.notification-center { min-width: 0; }
+.notification-toolbar, .notification-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notification-toolbar > strong { margin-right: auto; }
+.notification-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.notification-item { border: 1px solid var(--border); border-radius: 16px; padding: 16px; overflow-wrap: anywhere; }
+.notification-item.unread { border-left: 3px solid var(--accent); }
+.notification-item h3 { margin: 0; font-size: 15px; flex: 1; }
+.notification-item p, .notification-item small { color: var(--muted); }
+.notification-status { font-size: 12px; color: var(--violet-text); }
+.notification-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notification-category { padding: 12px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 12px; min-width: 0; }
+.notification-settings h3 { margin: 16px 0 8px; }
+@media (max-width: 520px) { .notification-category-grid { grid-template-columns: 1fr; } .notification-center .button { white-space: normal; } }

@@ -39,7 +39,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202612010002_wellness.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202612020001_notifications.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message

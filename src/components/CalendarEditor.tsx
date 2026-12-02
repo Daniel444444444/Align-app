@@ -169,7 +169,7 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
       <fieldset className="reminder-options"><legend>Reminders</legend>{[[0, 'At start'], [5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [1440, '1 day']].map(([minutes, label]) =>
         <label key={minutes} className="check-label"><input type="checkbox" checked={input.event.reminder_minutes.includes(Number(minutes))}
           onChange={(event) => change('reminder_minutes', event.target.checked ? [...input.event.reminder_minutes, Number(minutes)] : input.event.reminder_minutes.filter((item) => item !== minutes))} />{label}</label>)}</fieldset>
-      <p className="calendar-hint">Reminder timing is saved here. Notification delivery arrives in the notifications stage.</p>
+      <p className="calendar-hint">Selected offsets override the calendar or Focus category default in Notifications. With none selected, the category default applies when in-app reminders are enabled. Quiet hours can defer an alert; expired events are not announced late.</p>
       {conflicts.length > 0 && <div className="calendar-conflicts"><strong>Overlapping events</strong><ul>{conflicts.map((event) => <li key={event.key}>{event.title}</li>)}</ul></div>}
       {(conflicts.length > 0 || failure.toLowerCase().includes('overlap')) && <label className="check-label"><input type="checkbox" checked={allow} onChange={(event) => setAllow(event.target.checked)} /> Allow these overlapping events</label>}
       {failure && <p className="form-error" role="alert">{failure}</p>}

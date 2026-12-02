@@ -1,8 +1,36 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, and Stage 5B Wellness/private journal/Overwhelm Mode.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, Stage 5B Wellness/private journal/Overwhelm Mode, and Stage 5C notifications/reminders.
 
-If Stage 5A already works, continue with Stage 5B below. Run each migration once; do not repeat earlier successful setup.
+If Stage 5B already works, continue with Stage 5C below. Run each migration once; do not repeat earlier successful setup.
+
+## Enable Stage 5C Notifications
+
+There is **one new SQL migration** for an existing project. **You do not need to redeploy `align-ai`, run the blocked Supabase command, add keys or enable paid AI for Stage 5C.** Do not repeat earlier successful queries.
+
+1. Open this file in Notepad (or paste this line into a PowerShell tab):
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202612020001_notifications.sql"
+   ```
+
+2. In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your Supabase project, choose **SQL Editor → New query**, paste with **Ctrl+V**, and click **Run** once. Expect **Success. No rows returned.** This migration adds reminder tables/functions and source-change triggers and restricts direct access to the new tables; it does not delete existing tasks or other activities. Supabase may flag permission changes as potentially destructive. Review only this specific new file; if you get an actual SQL error, save that error before continuing.
+3. Refresh Align. Click the **bell → Reminder settings**, or **Profile and settings → Notifications and reminder preferences**. Check **Enable in-app reminders**, choose categories/times, and click **Save reminder settings**. Both in-app reminders and optional browser alerts start off.
+4. If you want browser alerts on this device, use **Request browser notification permission** and decide whether to allow the browser prompt. If granted, enable the separate **browser alerts** checkbox and **save**. This is optional; the in-app center works without it. Permission denied/unsupported states explain the limitation. No permission request runs automatically.
+
+## Manually verify Stage 5C
+
+1. Enable in-app reminders, keep browser alerts off, and set a date-only deadline time earlier than now. Add a clearly named test task due today. Open the bell or press **Refresh notifications**. Its reminder should appear once as Unread; refreshing repeatedly should not duplicate it.
+2. **Mark read**, open **Read**, then **Mark unread** and return to **Unread**. **Dismiss reminder** should move it to **Dismissed** and keep the original task intact. Opening an active reminder should show the same task/event/routine/habit/goal, not a copy.
+3. Set snooze to one minute and save. Snooze an unread reminder, check **Scheduled**, refresh the entire app and reopen the center. It should retain its snooze, then return once to **Unread** after the minute while Align is open (allow a foreground check/network delay). Quiet hours may defer it longer. Snoozing past an activity's expiry is refused with an explanation.
+4. Create an event starting soon and select an explicit reminder offset. Confirm the reminder's timing; move the event or cancel a recurring occurrence and refresh the center. Old timing should no longer deliver. Complete/archive a task or skip/complete a routine; its active reminder should stop. Delete only disposable test activities through their normal confirmation dialogs.
+5. Try a scheduled habit on a rest day and a weekly habit whose quota is already reached: neither should generate another requirement for those dates. Check an active goal milestone with a target date and a planned Focus-category calendar block. Notification links should open those existing records.
+6. Set quiet hours to include the current time; new due reminders should wait until the next allowed time, unless the activity expires first. Check cross-midnight quiet hours and your account timezone. A late return during quiet hours must not immediately replay an overdue snooze. Existing already-delivered unread items remain available in the in-app center.
+7. Enable **Morning summaries** and choose a time; its task/event counts must reflect saved records. Weekly invitations require **Weekly reviews** plus the existing proactive/weekly choices in **Manage AI suggestions and weekly review preferences**. Turning those feedback choices off should stop new invitations. Reminders never generate AI replies automatically.
+8. Disable a category and save; its active reminders should stop. Change a preference without saving, refresh notifications, and verify the edit remains available. Sign out/back in to check saved settings/read/dismiss/snooze state. Use a separate browser context/account to check owner isolation.
+9. Optionally grant real browser permission yourself and save browser alerts. Keep Align visible for a newly due reminder. Alerts use generic text, obey quiet hours, avoid duplicates across tabs and are capped at three attempts/hour and twelve/day. Test blocked permission as well; in-app reminders must keep working. Check the layout on your phone.
+
+**Delivery limits:** the web app checks every 30 seconds while visible and on return. It provides persistent in-app reminders and best-effort browser alerts, **not reliable closed-browser background push**, mobile push, email/SMS or an alarm guarantee. Browser/OS/network restrictions can delay or suppress alerts. Returning checks the previous 24 hours rather than replaying old expired work. Events/routines with explicit offsets use those; with no selected offsets, the category default applies. Date-only deadlines and untimed routines/habits use your configured local time without changing their dates. **Stage 5D has not begun.**
 
 ## Enable Stage 5B Wellness
 

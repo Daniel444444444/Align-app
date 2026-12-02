@@ -81,7 +81,7 @@ export function RoutineBuilder({ initial, categories, habits, actions, close, sa
         <fieldset className="reminder-options"><legend>Reminders</legend>{[[0, 'At preferred time'], [5, '5 min before'], [15, '15 min before'], [30, '30 min before']].map(([minutes, label]) =>
           <label key={minutes} className="check-label"><input type="checkbox" checked={routine.reminder_minutes.includes(Number(minutes))} onChange={event => change('reminder_minutes', event.target.checked
             ? [...routine.reminder_minutes, Number(minutes)] : routine.reminder_minutes.filter(item => item !== minutes))} />{label}</label>)}</fieldset>
-        <p className="calendar-hint">Reminder settings are saved. Notification delivery arrives in Stage 5C.</p>
+        <p className="calendar-hint">Selected offsets override the routine category default in Notifications. With none selected, the category default applies when in-app reminders are enabled. Untimed routines use your chosen routine check-in time.</p>
         {initial.version > 0 && <p className="calendar-hint">Changes update future checklists and today’s unstarted checklist. Started, skipped and historical checklists keep their saved steps.</p>}
       </fieldset>
       {failure && <p role="alert" className="form-error">{failure}</p>}

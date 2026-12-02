@@ -59,7 +59,7 @@ function HabitForm({ initial, workspace, today, actions, close }: { initial: Hab
 export function HabitsScreen({ workspace, now, actions }: { workspace: Workspace; now: Date; actions: HabitActions }) {
   const today = dateKey(now, workspace.preferences.timezone)
   const [week, setWeek] = useState(habitWeek(today)), [editor, setEditor] = useState<Habit | null>(null), [archived, setArchived] = useState(false), [query, setQuery] = useState('')
-  const [detailId, setDetailId] = useState<string | null>(() => new URLSearchParams(location.hash.split('?')[1]).get('habit')), [checkDate, setCheckDate] = useState(today), [deleting, setDeleting] = useState(false), [failure, setFailure] = useState(''), [busy, setBusy] = useState(false)
+  const [detailId, setDetailId] = useState<string | null>(() => new URLSearchParams(location.hash.split('?')[1]).get('habit')), [checkDate, setCheckDate] = useState(() => { const date = new URLSearchParams(location.hash.split('?')[1]).get('date'); if (!date || date > today) return today; try { return addHabitDays(date, 0) } catch { return today } }), [deleting, setDeleting] = useState(false), [failure, setFailure] = useState(''), [busy, setBusy] = useState(false)
   const days = habitDates(week, addHabitDays(week, 7))
   const habits = workspace.habits.filter(h => Boolean(h.archived_at) === archived && `${h.title} ${h.category}`.toLowerCase().includes(query.toLowerCase()))
   const selected = workspace.habits.find(h => h.id === detailId)

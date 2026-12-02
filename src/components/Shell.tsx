@@ -3,7 +3,7 @@ import {
   Bell, CalendarDays, ChevronRight, CircleHelp, Heart, LayoutGrid, LogIn, LogOut,
   Plus, Search, Settings2, Sparkles, Target, Timer, UserRound,
 } from 'lucide-react'
-import { dateKey, eventTime, todayRecords, type Preferences, type Priority, type Task, type Workspace } from '../lib/model'
+import { dateKey, todayRecords, type Preferences, type Priority, type Task, type Workspace } from '../lib/model'
 import { Dashboard, type Section } from './Dashboard'
 import { PreferencesForm, QuickAddForm } from './Forms'
 import { Sections, taskView, type PlanView } from './Sections'
@@ -19,7 +19,9 @@ import type {ScheduleAction,SchedulingActions}from'../lib/scheduling'
 import type { FeedbackActions, FeedbackSettings } from '../lib/feedback'
 import { activeFocus, type FocusActions } from '../lib/focus'
 import type { WellnessActions } from '../lib/wellness'
+import { useNotifications } from '../lib/notification-client'
 
+const NotificationCenter = lazy(() => import('./Notifications').then(module => ({ default: module.NotificationCenter })))
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
 const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ default: module.RoutinesScreen })))
@@ -134,11 +136,14 @@ export function Shell(props: ShellProps) {
   const [goalsTab, setGoalsTab] = useState<'goals' | 'routines' | 'habits' | 'analytics'>(() => window.location.hash.startsWith('#goals/analytics') ? 'analytics' : window.location.hash.startsWith('#goals/habits') ? 'habits' : window.location.hash.startsWith('#goals/routines') ? 'routines' : 'goals')
   const [routineFocus, setRoutineFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
   const [routineDate, setRoutineDate] = useState(() => calendarHashDate())
+  const [habitFocus, setHabitFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('habit') ?? undefined)
   const [goalFocus, setGoalFocus] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('goal') ?? undefined)
   const [calendarTask, setCalendarTask] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('task') ?? undefined)
   const [calendarFocus, setCalendarFocus] = useState(() => (window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined) ?? dateKey(now, workspace.preferences.timezone))
   const [calendarReset, setCalendarReset] = useState(0)
   const [modal, setModal] = useState<'search' | 'add' | 'notifications' | 'settings' | null>(null)
+  const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false)
+  const notifications = useNotifications(workspace, demo, props.wellnessScope, () => { setNotificationSettingsOpen(false); setModal('notifications') })
   const timezone = workspace.preferences.timezone
   const name = workspace.preferences.name || (demo ? 'Demo workspace' : 'My account')
   const initials = (workspace.preferences.name || email || 'A').split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
@@ -155,6 +160,7 @@ export function Shell(props: ShellProps) {
       if (window.location.hash.startsWith('#plan/tasks?task=')) setPlanReset(current => current + 1)
       setRoutineFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('routine') ?? undefined)
       setRoutineDate(calendarHashDate())
+      setHabitFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('habit') ?? undefined)
       setGoalFocus(new URLSearchParams(window.location.hash.split('?')[1]).get('goal') ?? undefined)
       const nextTask = window.location.hash.startsWith('#plan/calendar') ? new URLSearchParams(window.location.hash.split('?')[1]).get('task') ?? undefined : undefined
       setCalendarTask(nextTask)
@@ -239,8 +245,9 @@ export function Shell(props: ShellProps) {
             <button className="search-button" onClick={() => setModal('search')} aria-label="Search workspace">
               <Search size={17} /><span>Search</span><kbd>Ctrl K</kbd>
             </button>
-            <button className="icon-button notification-button" onClick={() => setModal('notifications')} aria-label="Notifications">
-              <Bell size={19} />{workspace.reminders.length > 0 && <i />}
+            <span className="sr-only" id="notification-unread-count">{notifications.data.unread_count} unread reminders</span>
+            <button className="icon-button notification-button" onClick={() => { setNotificationSettingsOpen(false); setModal('notifications') }} aria-label="Notifications" aria-describedby="notification-unread-count">
+              <Bell size={19} />{notifications.data.unread_count > 0 && <i />}
             </button>
             <button className="icon-button mobile-settings" onClick={() => setModal('settings')} aria-label="Profile and settings"><UserRound size={19} /></button>
             <button className="button primary quick-button" onClick={() => setModal('add')} aria-label="Quick add"><Plus size={18} /><span>Quick add</span></button>
@@ -280,7 +287,7 @@ export function Shell(props: ShellProps) {
             <GoalsScreen workspace={workspace} now={now} initialId={goalFocus} select={openGoal} actions={props.goalActions} taskActions={props.taskActions} habitActions={props.habitActions} toggle={toggle} pendingTask={pendingTask} schedule={scheduleGoalTask} openRoutine={openRoutine} generate={() => setGenerator('goal')} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'habits' ? <Suspense fallback={<p className="muted" role="status">Loading habits…</p>}>
-            <HabitsScreen workspace={workspace} now={now} actions={props.habitActions} />
+            <HabitsScreen key={(habitFocus ?? 'library') + '@' + (routineDate ?? '')} workspace={workspace} now={now} actions={props.habitActions} />
           </Suspense>
           : section === 'Goals' && goalsTab === 'routines' ? <Suspense fallback={<p className="muted" role="status">Loading routines…</p>}>
             <RoutinesScreen workspace={workspace} now={now} actions={props.routineActions} initialId={routineFocus} initialDate={routineDate} select={openRoutine} generate={() => setGenerator('routine')} />
@@ -312,11 +319,7 @@ export function Shell(props: ShellProps) {
     </Modal>}
     {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
     {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} initialTaskIds={plannerTasks} initialCapacity={plannerCapacity} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined);setPlannerTasks([]);setPlannerCapacity(undefined)}}/></Suspense>}
-    {modal === 'notifications' && <Modal title="Notifications" close={close}>
-      {workspace.reminders.length ? <ul className="record-list">{workspace.reminders.map((reminder) =>
-        <li className="summary-row" key={reminder.id}><span>{reminder.title}</span><small>{eventTime(reminder.remind_at, timezone)}</small></li>
-      )}</ul> : <Empty>You’re all caught up. There are no new reminders.</Empty>}
-    </Modal>}
+    {modal === 'notifications' && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationCenter host={notifications} timezone={timezone} settingsInitially={notificationSettingsOpen} close={close} /></Suspense>}
     {modal === 'settings' && <Modal title="Profile and settings" close={close}>
       {email && <p className="account-email">{email}</p>}
       <PreferencesForm values={workspace.preferences} save={async (preferences) => {
@@ -324,6 +327,7 @@ export function Shell(props: ShellProps) {
         close()
       }} />
       <div className="settings-footer">
+        <button className="text-button" onClick={() => { setNotificationSettingsOpen(true); setModal('notifications') }}>Notifications and reminder preferences <ChevronRight size={15} /></button>
         <button className="text-button" onClick={() => { close(); window.location.hash = 'goals/analytics' }}>Analytics <ChevronRight size={15} /></button>
         <button className="text-button" onClick={() => { close(); window.location.hash = 'ai/review' }}>Weekly review and feedback preferences <ChevronRight size={15} /></button>
         {previewOnboarding && <button className="text-button" onClick={previewOnboarding}>Preview onboarding</button>}
