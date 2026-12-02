@@ -1,8 +1,43 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, and Stage 5A Focus/manual distraction planning.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, and Stage 5B Wellness/private journal/Overwhelm Mode.
 
-If Stage 4D already works, continue with Stage 5A below. Run each migration once; do not repeat earlier successful setup.
+If Stage 5A already works, continue with Stage 5B below. Run each migration once; do not repeat earlier successful setup.
+
+## Enable Stage 5B Wellness
+
+If earlier stages already work, there is **one new migration and an Edge function update**. Do not repeat earlier successful queries. No paid AI account or provider key is needed for the labeled rules mode.
+
+1. In a separate PowerShell tab, open the new file:
+
+   ```powershell
+   notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202612010002_wellness.sql"
+   ```
+
+2. In Notepad press **Ctrl+A**, then **Ctrl+C**. In your Supabase project choose **SQL Editor → New query**, paste and click **Run** once. Expect **Success. No rows returned.** The migration adds wellness fields/tables/functions and replaces direct check-in writes with checked owner-only operations; it does not delete your existing planner records. If you receive an actual SQL error, copy that error before continuing.
+3. In a PowerShell tab that is **not running Align**, move to the project folder and deploy the updated authenticated service:
+
+   ```powershell
+   cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+   npx.cmd supabase@latest functions deploy align-ai --remote=jwijyposiezvypuxyjxt --use-api --no-verify-jwt
+   ```
+
+   This is your previously used project reference; use your new reference if you have changed projects. Sign in through the CLI if prompted; do not paste tokens into chat. The function still verifies every caller through Supabase Auth.
+4. Restart your existing local app with `npm.cmd run dev`, or refresh if the development server already loaded the changes. Open **Wellness → Wellness**. Keep `.env.local` private. No environment changes are needed if earlier stages work.
+
+## Manually verify Stage 5B
+
+Use temporary test entries you are comfortable deleting.
+
+1. In Wellness, choose today's mood and optional stress/energy, add a private test note and **Save check-in**. Edit it, save, refresh and confirm the same date has one updated entry. Choose a past date, add another entry and inspect the history/chart; blank optional ratings should say **Not recorded**. Use **Delete check-in** and its confirmation to remove a test entry.
+2. Enable **Show optional mood check-in on Today** and **Save wellness preferences**. Open Today and edit its mood card. Return to Wellness: the mood should match and the private note should still be present. Disable the card and save; it should disappear from Today. Keep the Overwhelm shortcut available.
+3. Open **Private journal → New journal entry**. Add a title, date, text and optional mood tag; save. Edit and save again, search for part of the text, refresh/reopen and verify persistence. Try a gratitude prompt: it should create an editable draft, not silently save. Delete a test entry and confirm. Journal text is never included in AI retrieval, and is not part of global search.
+4. Choose a one-minute breathing session and start. Check the inhale/exhale words, pause, resume and stop. Refresh while running/paused; remaining time should recover. Let a short relaxation session finish. Try your browser/system reduced-motion setting: timing words/controls remain while orbital motion stops. Follow your own comfortable pace and stop if uncomfortable.
+5. Open Overwhelm Mode, type a disposable private cause and choose capacity. Inspect one to three suggested actual tasks and **Show all responsibilities**. Select **Preview a gentler schedule**: selected tasks and capacity should carry across, while the private cause stays out of the request. Review conflicts/unscheduled explanations. Reject and confirm no planner change. Try again on a date with available capacity, explicitly approve selected blocks, then check Calendar and the original tasks/deadlines. This day preview does not move existing blocks; choose the separate rescheduling action and selected flexible blocks for postponement.
+6. Try **Get wellness support** with sharing off: it should be labeled rules-based, with no ratings used. Enable numeric-rating sharing, save preferences, and request support again; expand its ratings section. Notes/journals/private cause must not appear. Unsave a privacy change: support should be disabled until saved. Revoke and save. Live AI stays optional; no provider is required, and general chat still cannot retrieve wellness ratings.
+7. Sign out/back in and check saved check-ins, journal and preferences. In a truly separate browser context, use a second account and verify it cannot see the first account's wellness records. Check small-screen layout and the existing Focus, Tasks and Calendar screens.
+
+Privacy uses authenticated owner access and database policies; the journal is not end-to-end encrypted. Recent history displays actual ratings only, with missing days unknown. Check-ins load the account history; charts/table show 30/60 dates. Journal pages contain 30 entries; support lists 20 saved snapshots. Breathing/relaxation clocks are local per tab/account, have no guaranteed closed-browser alarm and do not count as Focus sessions. Overwhelm still respects full task estimates, routines and fixed commitments, so a low capacity may produce no safe blocks. These tools offer general support, not diagnosis or treatment. Live provider, hosted account and real device checks remain yours to verify. **Stage 5C has not begun.**
 
 ## Enable Stage 5A Focus
 
@@ -35,7 +70,7 @@ Confirmed focus is split across local dates by actual active intervals, includin
 
 Account changes require connectivity. During an outage, the displayed countdown is a projection from the last saved clock; retry the same action or Refresh focus after reconnecting. There is no guaranteed closed-browser/background alarm or notification delivery in this stage. Sound may be suspended by the browser and is not a timer source. Demo focus storage needs Web Locks support (current Edge/Chrome over localhost/HTTPS); it is separate from real account data.
 
-Manual screen time is self-reported and cannot verify device usage, block apps or enforce a limit. Missing dates are unknown. Analytics keeps its `.json` download; focus availability now contains actual confirmed minutes, and screen-time availability is labeled **manual_only**. No paid AI calls or new sharing permissions are involved. **Stage 5B has not started.**
+Manual screen time is self-reported and cannot verify device usage, block apps or enforce a limit. Missing dates are unknown. Analytics keeps its `.json` download; focus availability now contains actual confirmed minutes, and screen-time availability is labeled **manual_only**. No paid AI calls or new sharing permissions are involved. **Stage 5B now has its separate setup above.**
 
 ## Enable Stage 4D in your existing Supabase project
 

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import ts from 'typescript'
-import { feedbackURL, feedbackServiceURL, schedulingServiceURL, plansURL } from './ai-modules.mjs'
+import { feedbackURL, feedbackServiceURL, schedulingServiceURL, plansURL, wellnessServiceURL } from './ai-modules.mjs'
 const f = await import(feedbackURL), {feedbackResponse} = await import(feedbackServiceURL)
 const empty = () => ({today:'2026-11-30',timezone:'America/Los_Angeles',from:'2026-11-23',to:'2026-11-29',tasks:[],routines:[],habits:[],goals:[],deadlines:[]})
 const request = changes => ({operation:'feedback',conversation_id:randomUUID(),request_id:randomUUID(),week:'2026-11-23',question:f.reviewQuestions[3],use_ai:false,settings_version:0,...changes})
@@ -85,7 +85,7 @@ test('stale settings and rate limits preserve safe errors without new records',a
 test('normal Edge entry authenticates feedback and uses caller JWT for evidence and server credentials only for finalization',async()=>{
  const uri=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64'),compile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
  const core=uri(compile(await readFile(new URL('../supabase/functions/_shared/ai-core.ts',import.meta.url),'utf8')))
- const source=compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(core)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL))
+ const source=compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(core)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL)).replaceAll("'./wellness-service.ts'",JSON.stringify(wellnessServiceURL))
  const {createAIHandler}=await import(uri(source)),owner=randomUUID(),calls=[]
  const handler=createAIHandler({url:'https://backend.test',publishableKey:'public-fixture',adminKey:'sb_secret_fixture',origins:['https://align.test'],fetch:async(url,init)=>{calls.push({url,init});if(url.endsWith('/auth/v1/user'))return Response.json({id:owner});const name=url.split('/').at(-1),args=JSON.parse(init.body);if(name==='feedback_preferences')return Response.json(f.defaultFeedbackSettings());if(name==='feedback_context')return Response.json(empty());if(name==='begin_ai_request')return Response.json({attempt_id:randomUUID()});if(name==='finish_feedback')return Response.json({id:randomUUID(),mode:args.p_mode,summary:args.p_summary,insights:args.p_insights});throw Error(name)}})
  const body=JSON.stringify(request()),headers={'Content-Type':'application/json',Origin:'https://align.test'}

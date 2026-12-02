@@ -8,6 +8,7 @@ import { normalizeGoal, type GoalMutation, type GoalData } from './goals'
 import type { DashboardData, DashboardMutation } from './dashboard'
 import type { TaskCompletionFact } from './analytics'
 import { focusStatistics, type FocusData } from './focus'
+import type { WellnessData } from './wellness'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -38,7 +39,7 @@ export function errorMessage(error: unknown) {
   }
   if (typeof error === 'object' && error !== null && 'code' in error &&
     (error.code === 'PGRST202' || error.code === '42883')) {
-    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202612010001_focus_system.sql, then refresh. See README.md for setup.'
+    return 'The database needs the latest Align migrations. Run only the missing files in filename order through 202612010002_wellness.sql, then refresh. See README.md for setup.'
   }
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message
@@ -82,7 +83,7 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     client.rpc('routine_records'),
     client.rpc('habit_records'),
     client.rpc('goal_records'),
-    client.from('mood_logs').select('mood').eq('user_id', userId).eq('log_date', today).maybeSingle(),
+    client.rpc('wellness_records'),
     client.rpc('focus_records'),
     client.from('reminders').select('id,title,remind_at').eq('user_id', userId).is('read_at', null).lte('remind_at', now.toISOString()).order('remind_at', { ascending: false }).limit(20),
     client.from('projects').select('id,title,notes,due_date,version').eq('user_id', userId).order('title'),
@@ -108,7 +109,8 @@ export async function loadWorkspace(userId: string, preferences: Preferences, no
     routineDefinitions: normalizeRoutineData(routines.data).definitions,
     habits: habitData.habits, habitLogs: habitData.logs, habitRevisions: habitData.revisions,
     goals: (goals.data ?? []).map((goal: Parameters<typeof normalizeGoal>[0]) => normalizeGoal(goal, today)),
-    mood: mood.data?.mood ?? null,
+    wellness: mood.data as WellnessData,
+    mood: (mood.data as WellnessData).checkins.find(e => e.log_date === today)?.mood ?? null,
     focusMinutes: Math.floor(focusStatistics((focus.data as FocusData).sessions, today, today, preferences.timezone).seconds / 60),
     reminders: reminders.data ?? [],
   }

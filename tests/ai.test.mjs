@@ -4,13 +4,13 @@ import{readFile,readdir}from'node:fs/promises'
 import test from'node:test'
 import ts from'typescript'
 import{PGlite}from'@electric-sql/pglite'
-import {schedulingServiceURL,feedbackServiceURL} from './ai-modules.mjs'
+import {schedulingServiceURL,feedbackServiceURL,wellnessServiceURL} from './ai-modules.mjs'
 const compile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
 const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64')
 const coreURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-core.ts',import.meta.url),'utf8')))
 const{defaultContext,validateOptions,validateAIInput,providerInput,ALIGN_AI_SYSTEM,AI_LIMITS}=await import(coreURL)
 const plansURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-plans.ts',import.meta.url),'utf8')))
-const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL)))
+const serviceURL=url(compile(await readFile(new URL('../supabase/functions/_shared/ai-service.ts',import.meta.url),'utf8')).replaceAll("'./ai-core.ts'",JSON.stringify(coreURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)).replaceAll("'./scheduling-service.ts'",JSON.stringify(schedulingServiceURL)).replaceAll("'./feedback-service.ts'",JSON.stringify(feedbackServiceURL)).replaceAll("'./wellness-service.ts'",JSON.stringify(wellnessServiceURL)))
 const{createAIHandler,consumeProvider}=await import(serviceURL)
 const productSpec=await readFile(new URL('../PRODUCT_SPEC.md',import.meta.url),'utf8')
 
@@ -99,7 +99,7 @@ test('AI PostgreSQL persistence, privacy, retries, rate limits and account bound
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;insert into auth.users values('${alice}'),('${blair}');`)
   for(const file of(await readdir(new URL('../supabase/migrations/',import.meta.url))).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'))
   for(const user of[alice,blair]){await owner(user);await db.query("select public.finish_onboarding('Casey','','','','','America/Los_Angeles','system','','')");await db.query("insert into public.tasks(user_id,title,description)values($1,$2,'PRIVATE_TASK_DESCRIPTION')",[user,user===alice?'Alice task':'Blair private task'])}
-  await owner(alice);await db.query("insert into public.notes(user_id,title,body)values($1,'Private journal','PRIVATE_JOURNAL')",[alice]);await db.query("insert into public.mood_logs(user_id,log_date,mood,notes)values($1,current_date,3,'PRIVATE_WELLNESS')",[alice]);await rpc('create_ai_conversation',{p_id:conversation})
+  await owner(alice);await db.query("insert into public.notes(user_id,title,body)values($1,'Private journal','PRIVATE_JOURNAL')",[alice]);await rpc('mutate_checkin',{p_action:'save',p_entry:{log_date:(await rpc('wellness_records')).today,mood:3,stress:null,energy:null,notes:'PRIVATE_WELLNESS',timezone:'UTC',version:0}});await rpc('create_ai_conversation',{p_id:conversation})
   await suite.test('planning data is opt-in and private fields/other users are never retrieved',async()=>{
    let bundle=await rpc('ai_context_bundle',{p_conversation:conversation});assert.deepEqual(Object.keys(bundle.context),['as_of']);assert.equal(bundle.options.tasks,false)
    await rpc('save_ai_privacy',{p_id:conversation,p_options:{...options,tasks:true,preferences:true,calendar:true,routines:true,habits:true,goals:true}});bundle=await rpc('ai_context_bundle',{p_conversation:conversation});const text=JSON.stringify(bundle);assert.ok(text.includes('Alice task'));for(const privateText of['Blair private task','PRIVATE_JOURNAL','PRIVATE_WELLNESS','PRIVATE_TASK_DESCRIPTION'])assert.equal(text.includes(privateText),false)

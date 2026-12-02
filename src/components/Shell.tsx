@@ -18,6 +18,7 @@ import type { PlanKind, ProposalActions } from '../lib/ai-plans'
 import type {ScheduleAction,SchedulingActions}from'../lib/scheduling'
 import type { FeedbackActions, FeedbackSettings } from '../lib/feedback'
 import { activeFocus, type FocusActions } from '../lib/focus'
+import type { WellnessActions } from '../lib/wellness'
 
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
@@ -31,6 +32,8 @@ const SmartPlanner=lazy(()=>import('./SmartPlanner').then(module=>({default:modu
 const FeedbackScreen = lazy(() => import('./Feedback').then(module => ({ default: module.FeedbackScreen })))
 const DailyFeedback = lazy(() => import('./Feedback').then(module => ({ default: module.DailyFeedback })))
 const FocusScreen = lazy(() => import('./Focus').then(module => ({ default: module.FocusScreen })))
+const WellnessScreen = lazy(() => import('./Wellness').then(module => ({ default: module.WellnessScreen })))
+const TodayWellness = lazy(() => import('./Wellness').then(module => ({ default: module.TodayWellness })))
 
 function calendarHashDate() {
   const date = new URLSearchParams(window.location.hash.split('?')[1]).get('date')
@@ -54,6 +57,8 @@ function currentSection(): Section {
 }
 
 interface ShellProps {
+  wellnessActions: WellnessActions
+  wellnessScope: string
   focusActions: FocusActions
   feedbackActions: FeedbackActions
   schedulingActions: SchedulingActions
@@ -105,7 +110,8 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
-  const [wellnessOverview, setWellnessOverview] = useState(() => location.hash.startsWith('#wellness/overview'))
+  const [wellnessView, setWellnessView] = useState(() => location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
+  const [plannerTasks, setPlannerTasks] = useState<string[]>([]), [plannerCapacity, setPlannerCapacity] = useState<number | undefined>()
   const [focusTask, setFocusTask] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
   const [focusGoal, setFocusGoal] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
   const [schedulerDate, setSchedulerDate] = useState<string | undefined>()
@@ -139,7 +145,7 @@ export function Shell(props: ShellProps) {
 
   useEffect(() => {
     function change() {
-      setWellnessOverview(location.hash.startsWith('#wellness/overview'))
+      setWellnessView(location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
       setFocusTask(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
       setFocusGoal(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
       setSection(currentSection())
@@ -243,9 +249,10 @@ export function Shell(props: ShellProps) {
       </header>
       <main className="main-content" id="main-content">
         {activeFocus(workspace.focus) && <a className="button secondary focus-active-link" href="#wellness/focus"><Timer size={15} />{activeFocus(workspace.focus)!.status === 'paused' ? 'Focus paused · return' : 'Session active · return'}</a>}
+        {section === 'Today' && <><a className="button secondary wellness-today-shortcut" href="#wellness/overwhelm">Overwhelm Mode · choose a smaller next step</a>{workspace.wellness?.settings.show_today && <Suspense fallback={null}><TodayWellness workspace={workspace} actions={props.wellnessActions} /></Suspense>}</>}
         {section === 'Today' && feedbackPreferences?.proactive && <Suspense fallback={null}><DailyFeedback workspace={workspace} now={now} preferences={feedbackPreferences} plan={setScheduler} /></Suspense>}
         {section === 'AI' && <div className="plan-switch" role="group" aria-label="AI section"><a className={!reviewOpen ? 'active' : ''} href="#ai">Assistant</a><a className={reviewOpen ? 'active' : ''} href="#ai/review">Weekly review</a></div>}
-        {section === 'Wellness' && <div className="plan-switch" role="group" aria-label="Wellness section"><a className={!wellnessOverview ? 'active' : ''} href="#wellness/focus">Focus</a><a className={wellnessOverview ? 'active' : ''} href="#wellness/overview">Overview</a></div>}
+        {section === 'Wellness' && <div className="plan-switch" role="group" aria-label="Wellness section"><a className={wellnessView === 'dashboard' ? 'active' : ''} href="#wellness">Wellness</a><a className={wellnessView === 'focus' ? 'active' : ''} href="#wellness/focus">Focus</a><a className={wellnessView === 'overwhelm' ? 'active' : ''} href="#wellness/overwhelm">Overwhelm Mode</a></div>}
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
         {section === 'Plan' && <div className="plan-switch" role="group" aria-label="Plan section">
@@ -259,8 +266,8 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={goalsTab === 'analytics'} className={goalsTab === 'analytics' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/analytics' }}>Analytics</button>
         </div>}
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} navigate={navigate} saveDashboard={props.saveDashboard} quickAdd={() => setModal('add')} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
-          : section === 'Wellness' && wellnessOverview ? <Sections section="Wellness" workspace={workspace} demo={demo} />
-          : section === 'Wellness' ? <Suspense fallback={<p role="status">Loading focus…</p>}><FocusScreen workspace={workspace} actions={props.focusActions} initialTask={focusTask} initialGoal={focusGoal} /></Suspense>
+          : section === 'Wellness' && wellnessView === 'focus' ? <Suspense fallback={<p role="status">Loading focus…</p>}><FocusScreen workspace={workspace} actions={props.focusActions} initialTask={focusTask} initialGoal={focusGoal} /></Suspense>
+          : section === 'Wellness' ? <Suspense fallback={<p role="status">Loading wellness…</p>}><WellnessScreen workspace={workspace} actions={props.wellnessActions} scope={props.wellnessScope} overwhelm={wellnessView === 'overwhelm'} plan={(action, ids, capacity) => { setPlannerTasks(ids); setPlannerCapacity(capacity); setSchedulerDate(dateKey(now, timezone)); setScheduler(action) }} /></Suspense>
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
             {planTab === 'calendar' ? <CalendarScreen key={calendarReset} workspace={workspace} now={now} initialDate={calendarFocus} initialTaskId={calendarTask} onDateChange={setCalendarFocus} save={props.changeCalendar} />
               : <TasksScreen key={planReset} workspace={workspace} now={now} view={planView}
@@ -304,7 +311,7 @@ export function Shell(props: ShellProps) {
       }} />
     </Modal>}
     {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
-    {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined)}}/></Suspense>}
+    {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} initialTaskIds={plannerTasks} initialCapacity={plannerCapacity} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined);setPlannerTasks([]);setPlannerCapacity(undefined)}}/></Suspense>}
     {modal === 'notifications' && <Modal title="Notifications" close={close}>
       {workspace.reminders.length ? <ul className="record-list">{workspace.reminders.map((reminder) =>
         <li className="summary-row" key={reminder.id}><span>{reminder.title}</span><small>{eventTime(reminder.remind_at, timezone)}</small></li>

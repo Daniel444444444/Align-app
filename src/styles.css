@@ -823,3 +823,20 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 .focus-sound small { width: 100%; color: var(--muted); }
 .focus-immersive { position: fixed; inset: 0; z-index: 60; border-radius: 0; background: var(--bg); align-content: center; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)); overflow: auto; }
 .focus-active-link { margin-bottom: 16px; width: fit-content; }
+.wellness-page { display: grid; gap: 20px; min-width: 0; }
+.wellness-today-shortcut { margin-bottom: 16px; width: fit-content; }
+.wellness-history, .wellness-trend { overflow-x: auto; max-width: 100%; }
+.wellness-history table { border-collapse: collapse; width: 100%; min-width: 540px; text-align: left; }
+.wellness-history th, .wellness-history td { padding: 10px; border-bottom: 1px solid var(--border); }
+.wellness-trend svg { width: 100%; min-width: 540px; color: var(--muted); }
+.wellness-trend text { fill: currentColor; font-size: 11px; }
+.journal-record { padding-block: 16px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+.journal-record p, .wellness-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.journal-record > p { max-height: 220px; overflow: auto; }
+.calm-display { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.calm-orb { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, var(--lavender), var(--accent)); transition: transform 100ms linear; box-shadow: 0 0 36px var(--violet-bg); }
+.calm-display [role=timer] { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.overwhelm-action { padding: 12px 0; }
+.overwhelm-action p { color: var(--muted); margin-top: 8px; }
+.wellness-support-notice { border-left: 3px solid var(--accent); }
+@media(prefers-reduced-motion: reduce) { .calm-orb { transform: none !important; transition: none; box-shadow: none; } }

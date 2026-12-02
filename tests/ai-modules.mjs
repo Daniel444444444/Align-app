@@ -6,3 +6,5 @@ export const schedulingURL=uri(compile(await readFile(new URL('../supabase/funct
 export const schedulingServiceURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/scheduling-service.ts',import.meta.url),'utf8')).replaceAll("'./scheduling.ts'",JSON.stringify(schedulingURL)))
 export const feedbackURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/feedback.ts',import.meta.url),'utf8')).replaceAll("'./scheduling.ts'",JSON.stringify(schedulingURL)).replaceAll("'./ai-plans.ts'",JSON.stringify(plansURL)))
 export const feedbackServiceURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/feedback-service.ts',import.meta.url),'utf8')).replaceAll("'./feedback.ts'",JSON.stringify(feedbackURL)))
+export const wellnessCoreURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/wellness-core.ts',import.meta.url),'utf8')))
+export const wellnessServiceURL=uri(compile(await readFile(new URL('../supabase/functions/_shared/wellness-service.ts',import.meta.url),'utf8')).replaceAll("'./wellness-core.ts'",JSON.stringify(wellnessCoreURL)))

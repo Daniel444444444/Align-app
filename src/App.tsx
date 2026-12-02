@@ -18,6 +18,8 @@ import {accountScheduling,demoScheduleContext,generateDemoSchedule,changeDemoSch
 import { accountFeedback, demoFeedbackFacts, demoFeedback, defaultFeedbackSettings, type FeedbackActions } from './lib/feedback'
 import { accountFocus, demoFocusClient, demoFocusKey } from './lib/focus-client'
 import { activeFocus, mergeFocusData, focusStatistics, type FocusActions, type FocusData } from './lib/focus'
+import { accountWellness, demoWellnessClient, demoWellnessKey } from './lib/wellness-client'
+import type { WellnessActions, WellnessData } from './lib/wellness'
 import {
   errorMessage, finishOnboarding, loadAccount, loadWorkspace, mutateTask, mutateCalendar, persistProject, deleteProject,
   saveAccountPreferences, supabase, persistRoutine, persistRoutineCompletion, persistHabit, persistHabitCheck, persistGoal, persistDashboard,
@@ -63,6 +65,20 @@ function WorkspaceScreen({ initial, session, account }: {
   const userId = session?.user.id
   const { preferences, activityDate } = workspace
   const today = dateKey(now, preferences.timezone)
+  const wellnessClient = useRef(userId ? accountWellness : demoWellnessClient(preferences.timezone))
+  wellnessClient.current = userId ? accountWellness : demoWellnessClient(preferences.timezone)
+  function applyWellness(data: WellnessData) { setWorkspace(current => current.wellness && current.wellness.revision > data.revision ? current : { ...current, wellness: data, mood: data.checkins.find(e => e.log_date === data.today)?.mood ?? null }) }
+  const wellnessActions: WellnessActions = {
+    refresh: async () => applyWellness(await wellnessClient.current.read()), checkin: async (action, entry) => applyWellness(await wellnessClient.current.checkin(action, entry)), preferences: async settings => applyWellness(await wellnessClient.current.preferences(settings)),
+    journals: (query, before) => wellnessClient.current.journals(query, before), journal: (action, entry) => wellnessClient.current.journal(action, entry), reports: () => wellnessClient.current.reports(), support: (input, signal) => wellnessClient.current.support(input, signal),
+  }
+  useEffect(() => {
+    let active = true
+    const refresh = () => { if (document.hidden) return; void wellnessClient.current.read().then(data => { if (active) applyWellness(data) }).catch(error => { if (active && location.hash.startsWith('#wellness')) setFailure(errorMessage(error)) }) }
+    const storage = (e: StorageEvent) => { if (!userId && e.key === demoWellnessKey) refresh() }
+    refresh(); window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh); window.addEventListener('storage', storage)
+    return () => { active = false; window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('storage', storage) }
+  }, [userId, preferences.timezone])
   const focusClient = useRef(userId ? accountFocus : demoFocusClient(workspace))
   focusClient.current = userId ? accountFocus : demoFocusClient(workspace)
   const focusDataRef = useRef(workspace.focus); focusDataRef.current = workspace.focus
@@ -111,6 +127,7 @@ function WorkspaceScreen({ initial, session, account }: {
         setWorkspace((current) => ({
           ...next, preferences: current.preferences,
           focus: next.focus ? mergeFocusData(current.focus, next.focus) : current.focus,
+          wellness: next.wellness && (!current.wellness || next.wellness.revision >= current.wellness.revision) ? next.wellness : current.wellness,
           routines: next.routines,
         }))
         setFailure('')
@@ -434,6 +451,7 @@ function WorkspaceScreen({ initial, session, account }: {
     save={saveDemoOnboarding} exit={() => setDemoOnboarding(false)} />
 
   return <Shell workspace={workspace} now={now} demo={!session} email={session?.user.email}
+    wellnessActions={wellnessActions} wellnessScope={userId ?? 'demo'}
     focusActions={focusActions}
     feedbackActions={feedbackActions}
     schedulingActions={schedulingActions}
