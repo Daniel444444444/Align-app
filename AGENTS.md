@@ -133,6 +133,8 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for requirements and [DEVELOPMENT_PLAN.m
 
 ## Coding and data conventions
 
+- For stage completion reviews, record fresh automated test/type/build/lint results separately from earlier manual evidence. When the user explicitly declines repeat manual tests, retain the existing evidence and its hosted/demo/isolated scope instead of creating more account records or implying a new browser pass. No-code reviews require no new SQL or Edge deployment; preserve current configuration, deferred live billing and pending cleanup confirmations. Keep any requested next stage gated on explicit approval.
+
 - Use React function components and strict TypeScript. Reuse existing model types, helpers, and design components. Keep UI state local and shared saved records in workspace state. Show useful loading, empty, and failure states.
 - Store local calendar dates separately from timezone-aware timestamps. Use IANA timezone identifiers for schedule calculations. Test around midnight and daylight saving transitions when changing scheduling.
 - Focus reviews must exercise running refresh/navigation recovery as well as paused recovery, and a command from a second tab rather than only a second-tab read. Assert original identity, timestamp-derived remaining time and unchanged linked task/goal state; a running countdown may advance while navigation occurs, whereas a paused one must stay fixed. Distinguish virtual clock jumps and local audio-control checks from real device sleep, hosted multi-device persistence or audio-hardware verification. Keep timer records as the source of truth; do not add a second completion counter to make UI assertions pass.
