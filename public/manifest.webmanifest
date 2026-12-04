@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Align",
+  "short_name": "Align",
+  "description": "Your plans, routines, goals and well-being in one space.",
+  "lang": "en",
+  "start_url": "/#today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "icons": [
+    { "src": "/icons/align-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/align-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/align-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

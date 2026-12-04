@@ -20,6 +20,7 @@ import type { FeedbackActions, FeedbackSettings } from '../lib/feedback'
 import { activeFocus, type FocusActions } from '../lib/focus'
 import type { WellnessActions } from '../lib/wellness'
 import { useNotifications } from '../lib/notification-client'
+import { InstallHelp } from './MobileSupport'
 
 const NotificationCenter = lazy(() => import('./Notifications').then(module => ({ default: module.NotificationCenter })))
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
@@ -335,6 +336,7 @@ export function Shell(props: ShellProps) {
           {demo ? <LogIn size={17} /> : <LogOut size={17} />}{demo ? 'Account access' : 'Sign out'}
         </button>
       </div>
+      <InstallHelp />
     </Modal>}
   </div>
 }

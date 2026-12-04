@@ -1,8 +1,8 @@
 # Align
 
-Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, Stage 5B Wellness/private journal/Overwhelm Mode, and Stage 5C notifications/reminders.
+Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, Stage 5B Wellness/private journal/Overwhelm Mode, Stage 5C notifications/reminders, and Stage 5D mobile/PWA preparation.
 
-If Stage 5B already works, continue with Stage 5C below. Run each migration once; do not repeat earlier successful setup.
+If Stage 5C already works, Stage 5D needs no new database query or Edge deployment. See [installation and mobile testing](#install-align-and-test-mobile-preparation-stage-5d). Earlier setup below is retained for projects missing those stages; do not repeat successful migrations.
 
 ## Enable Stage 5C Notifications
 
@@ -509,4 +509,26 @@ The local build and tests cover the application and database policies. Live conf
 
 ## What comes next
 
-Stage 4A is implemented and awaits hosted setup/manual approval. Stage 4B has not started. The Analytics weekly download remains JSON as requested. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for later AI proposals, verification stages and the native iOS and Android release plan.
+Stage 5D prepares the existing app for mobile and PWA use; native implementation and final deployment still need approval. The Analytics weekly download remains JSON as requested. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for verification limits and [MOBILE_PLAN.md](MOBILE_PLAN.md) for the native iOS and Android release path.
+## Install Align and test mobile preparation (Stage 5D)
+
+No new SQL query, Supabase function deployment, API key or billing setup is needed for Stage 5D. Keep your existing environment configuration. Final hosting deployment has not been performed.
+
+To preview the installable production version locally, open a **separate PowerShell tab** in the Align project folder. Run each line separately:
+
+```powershell
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 4173
+```
+
+Leave that tab running and open **http://127.0.0.1:4173/** in Chrome or Edge. This is a separate browser origin from your usual development address, so it may ask you to sign in again. The normal development server remains available; it deliberately does not install the offline worker.
+
+Open **Profile and settings → Install Align**, or expand **Install Align on this device** on the sign-in screen. Use the browser's install icon/menu when offered. On iPhone/iPad use Safari → Share → Add to Home Screen; on Android use the browser menu → Install app or Add to Home screen. Supported devices may use different wording. Installation does not grant notifications, app blocking, health or device screen-time access.
+
+A phone cannot access your computer by opening `localhost` or `127.0.0.1`; those addresses point to the phone itself. Real phone installation requires an approved HTTPS test address. Ordinary HTTP over a local network is not sufficient for PWA verification. This stage does not publish that address or change your Supabase redirect allowlist.
+
+After **Offline application files are ready** appears, public app files can reopen without the app server. Account loading, sign-in and database saves still need internet; private account records are not cached for offline access. Keep unsaved forms open, and explicitly retry failed saves when connectivity returns. A failed request can have an uncertain server outcome, so refresh and check the saved record before creating another copy. There is no offline write queue or closed-browser push.
+
+When a new app version is available, save your work before choosing **Reload to update**. Reload other open tabs if they still display an older version. PWA/browser storage can be evicted by the device, requiring another online visit.
+
+Manual device checks: install/reopen, sign in/out and recovery links, all five navigation sections, scrolling long forms with the software keyboard open, calendar scheduling and checkboxes, offline/reconnect, safe areas/rotation and an update with an unsaved draft. Repeat on actual iOS and Android hardware; browser-size testing does not replace these checks. See [MOBILE_PLAN.md](MOBILE_PLAN.md) for the native architecture, permissions and remaining release work.

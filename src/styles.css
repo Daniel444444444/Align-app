@@ -853,3 +853,51 @@ dialog::backdrop { background: #12183677; backdrop-filter: blur(2px); }
 .notification-category { padding: 12px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 12px; min-width: 0; }
 .notification-settings h3 { margin: 16px 0 8px; }
 @media (max-width: 520px) { .notification-category-grid { grid-template-columns: 1fr; } .notification-center .button { white-space: normal; } }
+
+/* Mobile preparation: safe areas, real visual viewport and comfortable controls. */
+html { scroll-padding-block: calc(var(--header-height) + 16px) 100px; }
+input, textarea, select, button, a { touch-action: manipulation; }
+textarea { font: inherit; }
+dialog { overscroll-behavior: contain; overflow-y: auto; max-height: min(calc(100dvh - 32px), calc(var(--visible-height, 100dvh) - 24px)); }
+.device-status:empty { display: none; }
+.device-status { position: fixed; z-index: 45; bottom: calc(76px + env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); max-width: min(460px, calc(100% - 24px)); display: grid; gap: 8px; }
+.device-status p { padding: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); border-radius: 12px; font-size: 13px; }
+.install-help { display: grid; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.install-help p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+.install-auth { margin-top: 18px; }
+.install-auth summary { cursor: pointer; padding-block: 12px; }
+@media (max-width: 800px) {
+  :root { --header-height: calc(60px + env(safe-area-inset-top)); }
+  .topbar { padding-top: env(safe-area-inset-top); }
+  .topbar-inner { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  button, .button, .text-button, .icon-button, .segmented button, .section-tabs button, .task-tabs button { min-height: 44px; }
+  .top-actions .icon-button, .top-actions .search-button, .quick-button { width: 44px; min-width: 44px; min-height: 44px; }
+  .record-actions .icon-button, .task-row-actions .icon-button, .task-actions .icon-button, .project-label .icon-button, .calendar-navigation .icon-button, .agenda-date > .icon-button { min-width: 44px; min-height: 44px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea, .field input, .field select, .search-field input { font-size: 16px; min-height: 44px; }
+  .check-label { min-height: 44px; align-items: center; }
+  .task-check { width: 44px; height: 44px; min-width: 44px; }
+  .task-check::after { inset: 0; }
+  .subtask-check { min-height: 44px; }
+  .routine-week-selector { overflow-x: auto; grid-template-columns: repeat(7, minmax(44px, 1fr)); padding-bottom: 5px; }
+  .section-tabs, .segmented, .notification-toolbar, .calendar-toolbar { flex-wrap: wrap; }
+  .form-actions .button, .panel-heading .button { white-space: normal; }
+  .main-content > *, .form-stack > *, .panel-heading > * { min-width: 0; }
+  .keyboard-open .mobile-nav { display: none; }
+  .keyboard-open dialog { top: calc(var(--visible-top, 0px) + 12px); bottom: auto; }
+  .keyboard-open .device-status { display: none; }
+  .focus-immersive { padding-bottom: max(24px, env(safe-area-inset-bottom)); padding-left: max(20px, env(safe-area-inset-left)); }
+}
+@media (max-width: 480px) {
+  dialog { width: calc(100% - 16px); padding: 14px; border-radius: 14px; }
+  .task-page-heading { flex-direction: column; align-items: stretch; }
+  .task-page-heading > .button { align-self: flex-start; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .dialog-heading h2 { overflow-wrap: anywhere; }
+  .dialog-heading .icon-button { flex: 0 0 44px; }
+}
+@media (max-width: 420px) {
+  .mobile-brand .wordmark { font-size: 0; }
+  .mobile-brand .wordmark-dot { display: none; }
+  .mobile-brand .brand-icon { margin-right: 0; }
+  .topbar-inner { gap: 4px; }
+}

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, Compass, LockKeyhole, Targe
 import { defaultPreferences, type Onboarding, type Preferences, type Priority } from '../lib/model'
 import { errorMessage, supabase } from '../lib/supabase'
 import { IconTile, Wordmark } from './ui'
+import { InstallHelp } from './MobileSupport'
 
 const lifestyleOptions = ['Student', 'Working', 'Working and studying', 'Other']
 const priorityOptions = ['Study and focus', 'Health and wellness', 'Personal organization', 'Personal growth']
@@ -90,6 +91,7 @@ export function AuthScreen({ demo }: { demo?: () => void }) {
         ? 'Accounts are available once Align is connected to a Supabase project. You can explore the demo now.'
         : 'Account access is temporarily unavailable. Please try again later.'}</p>}
       {demo && <button className="button secondary w-full" onClick={demo}>Open demo workspace <ArrowRight size={16} /></button>}
+      <details className="install-auth"><summary>Install Align on this device</summary><InstallHelp /></details>
     </section>
   </main>
 }

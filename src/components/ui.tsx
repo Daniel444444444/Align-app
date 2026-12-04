@@ -23,9 +23,11 @@ export function Modal({ title, children, close }: { title: string; children: Rea
   const id = useId()
   useEffect(() => {
     const dialog = ref.current
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     dialog?.showModal()
     dialog?.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
-    return () => dialog?.close()
+    return () => { dialog?.close(); document.body.style.overflow = previousOverflow }
   }, [])
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); close() }}
