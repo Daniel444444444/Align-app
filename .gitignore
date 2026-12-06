@@ -6,3 +6,6 @@ dist/
 *.log
 supabase/.temp/
 .vercel/
+.agents/
+.codex/
+.impeccable/

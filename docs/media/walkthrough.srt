@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:08,000
+Align: a connected life planner. Local sample workspace; no public app deployment.
+
+2
+00:00:08,000 --> 00:00:15,000
+Quick add captures a task with a deadline and priority.
+
+3
+00:00:15,000 --> 00:00:22,000
+The saved task appears in the task manager alongside the same planner records.
+
+4
+00:00:22,000 --> 00:00:30,000
+Find a conflict-free slot and link the original task. Its deadline stays separate.
+
+5
+00:00:30,000 --> 00:00:37,000
+Save a calendar time block without duplicating the task.
+
+6
+00:00:37,000 --> 00:00:45,000
+Complete the task from Today: its linked schedule and daily progress update.
+
+7
+00:00:45,000 --> 00:00:52,000
+Day-specific routines keep checklist definitions separate from dated completion records.
+
+8
+00:00:52,000 --> 00:00:59,000
+Track habits with flexible targets and rest days. These are sample records.
+
+9
+00:00:59,000 --> 00:01:06,000
+Connect longer-term goals to milestones, habits and tasks.
+
+10
+00:01:06,000 --> 00:01:14,000
+Analytics use saved records and disclose when there is not enough data.
+
+11
+00:01:14,000 --> 00:01:21,000
+Focus sessions use timestamp-based timers with presets and pause/resume controls.
+
+12
+00:01:21,000 --> 00:01:30,000
+Real AI is coming soon. Current replies are labeled premade examples, not live analysis.
+
+13
+00:01:30,000 --> 00:01:37,000
+Responsive web checklists at a 390px browser viewport. This is not a native app.
