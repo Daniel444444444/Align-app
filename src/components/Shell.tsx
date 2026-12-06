@@ -21,6 +21,7 @@ import { activeFocus, type FocusActions } from '../lib/focus'
 import type { WellnessActions } from '../lib/wellness'
 import { useNotifications } from '../lib/notification-client'
 import { InstallHelp } from './MobileSupport'
+import { AccountPrivacy } from './AccountPrivacy'
 
 const NotificationCenter = lazy(() => import('./Notifications').then(module => ({ default: module.NotificationCenter })))
 const QuickAdd = lazy(() => import('./QuickAdd').then(module => ({ default: module.QuickAdd })))
@@ -145,6 +146,7 @@ export function Shell(props: ShellProps) {
   const [calendarFocus, setCalendarFocus] = useState(() => (window.location.hash.startsWith('#plan/calendar') ? calendarHashDate() : undefined) ?? dateKey(now, workspace.preferences.timezone))
   const [calendarReset, setCalendarReset] = useState(0)
   const [modal, setModal] = useState<'search' | 'add' | 'notifications' | 'settings' | null>(null)
+  const [privacyBusy, setPrivacyBusy] = useState(false)
   const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false)
   const notifications = useNotifications(workspace, demo, props.wellnessScope, () => { setNotificationSettingsOpen(false); setModal('notifications') })
   const timezone = workspace.preferences.timezone
@@ -215,7 +217,7 @@ export function Shell(props: ShellProps) {
     </nav>
   }
 
-  const close = () => setModal(null)
+  const close = () => { if (!privacyBusy) setModal(null) }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -323,6 +325,7 @@ export function Shell(props: ShellProps) {
     {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} initialTaskIds={plannerTasks} initialCapacity={plannerCapacity} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined);setPlannerTasks([]);setPlannerCapacity(undefined)}}/></Suspense>}
     {modal === 'notifications' && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationCenter host={notifications} timezone={timezone} settingsInitially={notificationSettingsOpen} close={close} /></Suspense>}
     {modal === 'settings' && <Modal title="Profile and settings" close={close}>
+      <fieldset disabled={privacyBusy} className="settings-controls">
       {email && <p className="account-email">{email}</p>}
       <PreferencesForm values={workspace.preferences} save={async (preferences) => {
         await updatePreferences(preferences)
@@ -338,6 +341,8 @@ export function Shell(props: ShellProps) {
         </button>
       </div>
       <InstallHelp />
+      </fieldset>
+      <AccountPrivacy demo={demo} onBusyChange={setPrivacyBusy} />
     </Modal>}
   </div>
 }

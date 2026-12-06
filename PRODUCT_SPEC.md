@@ -1,4 +1,6 @@
 Build Align — AI-Powered All-in-One Life Management App
+
+Stage 6 scope update · December 5, 2026: the user authorizes final web MVP QA, security/privacy review, personal-data export/account deletion and deployment preparation. This supersedes the earlier roadmap's use of Stage 6 for native release. Keep the working web architecture/design; native implementation remains separately gated. Real AI remains disabled through initial release, with clearly labeled premade examples and rules-based planning. Add a private owner-only application-data JSON export (including private records, excluding Auth credentials) and explicit password-confirmed permanent account deletion through a server-authorized Auth admin operation. Record hosted/device verification and production setup honestly; do not treat isolated tests as live deployment evidence.
 Build a modern, premium, mobile-first life management web application called Align.
 
 Align combines a calendar, task planner, daily routines, recurring checklists, habit tracking, personal goals, focus tools, mental wellness, progress analytics, and an AI personal assistant into one connected platform.

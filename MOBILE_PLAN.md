@@ -2,6 +2,8 @@
 
 Stage 5D · December 3, 2026. Preparation only: no app-store submission, native project, native permissions, production deployment or paid service was enabled.
 
+December 5 scope update: Stage 6 now means **web MVP QA and deployment preparation**, as explicitly requested. It does not authorize native implementation. The recommendation and physical-device/store gates below remain unchanged. Web account export/deletion now have reusable owner-scoped backend contracts; a later native client needs native secure reauthentication and private-file sharing/download adapters. See MVP_RELEASE_REPORT.md for current web verification and hosting status.
+
 ## Recommended approach
 
 Keep the React/Vite web application and its PWA. Build a separate **React Native application with Expo development builds** when native work is authorized. Share the domain rules and Supabase backend, then introduce native screens gradually. This is an architectural recommendation based on Align's requested Screen Time extensions, widgets, health integrations and mobile lifecycle needs; it is not a claim that Expo provides those features automatically.

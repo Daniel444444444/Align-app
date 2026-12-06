@@ -3,3 +3,7 @@ project_id = "align"
 [functions.align-ai]
 # The handler validates every bearer token through Supabase Auth before any access.
 verify_jwt = false
+
+[functions.align-account]
+# Supabase Auth validates the caller; deletion also requires recent password authentication.
+verify_jwt = false

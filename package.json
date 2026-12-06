@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc -p tsconfig.ai.json --noEmit && vite build && node scripts/build-pwa.mjs",
     "check:ai": "tsc -p tsconfig.ai.json --noEmit",
+    "lint": "oxlint src supabase/functions tests scripts vite.config.ts",
+    "check": "npm run lint && npm test && npm run build && node scripts/check-release.mjs",
+    "bundle:functions": "node scripts/bundle-functions.mjs",
     "test": "node --test tests/*.test.mjs",
     "preview": "vite preview"
   },
@@ -23,6 +26,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "oxlint": "1.94.0",
     "tailwindcss": "^4.2.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0"

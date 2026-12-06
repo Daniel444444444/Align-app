@@ -1,0 +1,12 @@
+# Upload source only. Local credentials, test artifacts and server bundles stay here.
+.git
+.env*
+!.env.example
+*.local
+*.log
+.agents
+.codex
+.impeccable
+node_modules
+dist
+supabase/.temp

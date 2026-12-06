@@ -1,6 +1,109 @@
 # Align
 
-## December 5 usability updates
+## Stage 6: MVP release preparation
+
+The working web app is prepared for a **small, supervised beta**, subject to the hosted checks below. It has **not been deployed to a new public website**. Real AI remains off for initial release; examples are labeled and rules-based planning uses the existing approval flow. See [MVP_RELEASE_REPORT.md](MVP_RELEASE_REPORT.md) for implementation status, evidence, costs and beta gates. Native apps remain future work in [MOBILE_PLAN.md](MOBILE_PLAN.md).
+
+### Open the project and run checks
+
+Press the Windows key, type **PowerShell**, and open it. This folder is the project folder. Paste this line and press Enter:
+
+```powershell
+cd "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app"
+```
+
+Use Node.js **22.12 or newer in the Node 22 line**. On a new computer or after dependency changes, run `npm.cmd ci`. Then run:
+
+```powershell
+npm.cmd run check
+```
+
+This runs the installed linter, automated tests, web/server TypeScript checks, production build and release-asset checks. Passing checks finish with **Release checks passed**. The existing large-bundle warning is an advisory, not a failed build. `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run check:ai` and `npm.cmd run build` can also run separately. Tests create isolated databases and simulated services; they do not erase your hosted records or verify live email delivery. GitHub Actions runs the same checks if this repository is later connected to GitHub; that cloud workflow has not run yet.
+
+You can leave the PowerShell window running Align open and use a **second tab** for checks. To start Align again:
+
+```powershell
+npm.cmd run dev
+```
+
+Open the Local address it prints, normally `http://localhost:5173`. Keep that window open. To stop that server, press **Ctrl+C** there. A production preview after building is `npm.cmd run preview`; use its printed Local address. Development does not register the PWA worker.
+
+### One new database migration
+
+For the existing Stage 5C/5D database, apply **only** `202612050001_account_privacy.sql`. Do not rerun migrations that already succeeded. In PowerShell:
+
+```powershell
+notepad "C:\Users\danie\OneDrive\Documents\ChatGPT\Align app\supabase\migrations\202612050001_account_privacy.sql"
+```
+
+In Notepad press **Ctrl+A**, then **Ctrl+C**. Open your Supabase project → **SQL Editor → New query**, paste, then click **Run** once. Expect **Success. No rows returned.** This adds a private export function and rate-limit table; running the migration does **not** delete an account. It does change permissions, which Supabase may flag for review. If you receive an actual SQL error, stop and keep the error text. For a brand-new project, apply every file in `supabase/migrations` in filename order. Keep RLS enabled.
+
+### Update the server functions
+
+No OpenAI account, provider key or AI billing is needed. Keep `ALIGN_LIVE_AI_ENABLED` unset or `false`.
+
+Generate complete, server-only dashboard files:
+
+```powershell
+npm.cmd run bundle:functions
+```
+
+1. Open `align-ai-dashboard.local` in Notepad, select all and copy. In **Supabase → Edge Functions → align-ai → Code → index.ts**, replace the file and click **Deploy updates**. This updates the initial-release sample replies and default-off provider gate.
+2. Open `align-account-dashboard.local` in Notepad and copy it. In **Edge Functions**, create a function using the editor named **align-account**, replace `index.ts` with this complete bundle, and deploy it. This function handles permanent account deletion.
+3. Both functions validate the bearer token through Supabase Auth internally. Their gateway **Verify JWT** setting should be off, matching `supabase/config.toml`, so modern publishable-key requests can reach that validation. This does not remove the handler's authentication. Keep privileged keys only in Supabase's server environment. Standard Supabase function environments supply the server credentials; never copy them into Vercel, `.env.local` or frontend code.
+4. Keep existing secrets unchanged except for the exact allowed app origins described below. The generated `.local` files are ignored by Git and Vercel upload rules. Never put them in `public` or `dist`.
+
+This dashboard method avoids the Windows CLI spawn problem. Regenerate bundles after any server source change; do not paste just an entry file with unresolved shared imports.
+
+### Export and deletion checks
+
+After the migration and function deployment, sign in and open **Profile and settings → Privacy, export and account deletion**.
+
+- **Export my data** downloads structured JSON with your saved application records, including private journals, wellness entries, AI records and preferences, plus basic account metadata. It excludes passwords, tokens and server secrets. Keep the file private. It is separate from the unchanged Analytics statistics JSON download and is not a Word document.
+- Exports are limited to three per hour and 100,000 rows / 20 MB of serialized table content. Oversized exports fail explicitly without downloading a partial file; the app operator must arrange a complete secure export. Avoid editing from another tab during export: it is a read across current records, not an audit-grade cross-table historical snapshot or an import/restore format.
+- Test deletion **only with a disposable test account**, after checking its export. Expand **Delete my account permanently**, enter that account's current password, type **DELETE MY ACCOUNT**, then press **Permanently delete my account** and confirm. The password goes to Supabase Auth; the deletion function receives a fresh token, never the password. The server requires password authentication within five minutes, derives the target from Auth and hard-deletes through the Auth admin endpoint. All linked application records cascade away. The main browser session is then cleared locally.
+- Verify that the deleted account cannot sign in and that a second account's records are unchanged. Existing JWTs may remain cryptographically valid until expiry, but deleted owners have no application rows and foreign keys prevent new owner records. Other devices may show already-loaded content until refresh/sign-out. Exported copies and provider backups follow their separate retention; this is not a claim to erase all backups instantly. Align has no user-upload storage feature; if future storage objects block deletion, handle their owner-safe removal before retrying.
+
+### Deploy the web app with Vercel
+
+No Git remote or Vercel project is configured in this checkout. The repository includes `vercel.json` for Vite, `dist`, security headers, revalidated HTML/worker/manifest and immutable hashed assets. `.vercelignore` excludes environment files, private local bundles and agent/test artifacts from CLI uploads. The Content Security Policy supports standard `*.supabase.co` endpoints; a custom Supabase domain needs a deliberate `connect-src` adjustment.
+
+1. Create/sign into a Vercel account in your browser. Check whether its plan fits your use: Hobby is personal/non-commercial; commercial use requires a suitable plan. No paid plan has been enabled here.
+2. From a second PowerShell tab in the project folder run these lines **separately** and complete the browser login yourself:
+
+   ```powershell
+   npx.cmd vercel@latest login
+   npx.cmd vercel@latest link
+   ```
+
+   Link/create the Align project. Use **Vite**, build command **npm run build**, output **dist**, Node **22.x**. Do not upload `.env.local` or paste any access/verification code into chat.
+3. In **Vercel → your project → Settings → Environment Variables**, add these for the environments you intend to test/deploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `VITE_SUPABASE_URL` | The HTTPS project URL from your existing Supabase project |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | The `sb_publishable_...` key, never a service-role/secret key |
+   | `VITE_ENABLE_DEMO` | `false` |
+
+   These settings are public frontend configuration. Keep server keys and all provider keys in Supabase only. Each environment needs its own correct values before building; changing a Vite variable requires a new deployment.
+4. Run `npx.cmd vercel@latest` to deploy the linked project's preview, then check its environment in the Vercel dashboard. Record the HTTPS address. Keep preview access restricted to your testers; Vercel protection can require their access invitation. Do not invite general users before the release checks pass.
+5. In **Supabase → Edge Functions → Secrets**, set `ALIGN_ALLOWED_ORIGINS` to the exact approved app origins, separated by commas, without paths, hashes or a trailing slash. Include the stable preview/production origin as needed and your local development origins. Do not use a wildcard. Deploy both functions after configuring it. CORS failure means the address is missing here; it is not a reason to remove authentication.
+6. In **Supabase → Authentication → URL Configuration**, set **Site URL** to the approved app URL and add its exact callback URL (the root `/` address) under **Redirect URLs**. Keep `http://localhost:5173/` only while developing. Test confirmation and password recovery against the actual target URL. Avoid broad wildcard redirects.
+7. Before inviting users beyond your Supabase team, configure a verified **custom SMTP email sender** under Authentication. The built-in sender is intended for development and has recipient/rate restrictions, so successful owner-account email tests do not establish beta signup delivery. Choose your own provider and verify its sender domain/rate limits. See [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp).
+8. Run the hosted beta checks in the release report, including disposable account export/deletion, two-account separation, CSP/network errors and real phones. Confirm `/sw.js` is JavaScript, the manifest has the right MIME type, entry files revalidate and old tabs survive deployment or offer a safe reload. The local preview does not establish Vercel's actual response headers. Preserve prior deployments for rollback; do not run destructive database rollback scripts against user data.
+9. When the release gates pass, run `npx.cmd vercel@latest --prod`, record the production URL and repeat the URL/origin/email/phone checks there. Use Vercel's deployment rollback for frontend failures and reviewed forward migrations for database fixes. Publish your operator/support contact, privacy notice and retention policy before wider signup. No invented contact or legal policy is included.
+
+### Troubleshooting the release
+
+- **Account export needs a migration:** apply only the new privacy migration, then refresh.
+- **Account deletion cannot be reached / CORS:** deploy `align-account`, check its name, allowed origin and gateway setting. Do not remove its Auth validation.
+- **Password could not be confirmed:** use the current password; reset it through the normal flow if needed. The initial MVP uses password accounts, not social sign-in deletion.
+- **Deletion timed out:** it may have completed on the server. Check whether that disposable account can still sign in before retrying. Never automatically replay deletion or proposal approvals.
+- **Loading/error after a new deployment:** use the offered Reload to update after saving drafts. Build and publish the matching worker/assets together; keep prior deployment assets available for old tabs. Offline account reads/writes are not supported.
+- **Signup/reset email missing:** check custom SMTP setup, sender verification, Auth logs, rate limits and the target redirect URL.
+- **Lint blocked by Windows:** record the block and keep security settings intact. Run the same checks in the included GitHub workflow or an authorized compatible environment; a blocked tool is not a pass.
+
+## Earlier December 5 usability updates (before Stage 6)
 
 Refresh or restart your local Align server to load the web changes. **No new SQL query, API key or billing setup is required.** Quick add now offers Task, Event and Schedule task; tasks also have Schedule links. Events default to one day, with a separate last-repeat date. The saved timezone is managed in Profile and settings; calendar displays use it automatically.
 
