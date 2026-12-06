@@ -5,10 +5,10 @@ import {
 } from 'lucide-react'
 import { dateKey, todayRecords, type Preferences, type Priority, type Task, type Workspace } from '../lib/model'
 import { Dashboard, type Section } from './Dashboard'
-import { PreferencesForm, QuickAddForm } from './Forms'
+import { PreferencesForm } from './Forms'
 import { Sections, taskView, type PlanView } from './Sections'
 import { normalizeTask, type TaskActions } from '../lib/tasks'
-import { Empty, IconTile, Modal, Wordmark } from './ui'
+import { Dismissible, Empty, IconTile, Modal, Wordmark } from './ui'
 import { addDays, type CalendarMutation } from '../lib/calendar'
 import type { RoutineActions } from '../lib/routines'
 import type { HabitActions } from '../lib/habits'
@@ -23,6 +23,7 @@ import { useNotifications } from '../lib/notification-client'
 import { InstallHelp } from './MobileSupport'
 
 const NotificationCenter = lazy(() => import('./Notifications').then(module => ({ default: module.NotificationCenter })))
+const QuickAdd = lazy(() => import('./QuickAdd').then(module => ({ default: module.QuickAdd })))
 const TasksScreen = lazy(() => import('./Tasks').then((module) => ({ default: module.TasksScreen })))
 const CalendarScreen = lazy(() => import('./Calendar').then((module) => ({ default: module.CalendarScreen })))
 const RoutinesScreen = lazy(() => import('./Routines').then((module) => ({ default: module.RoutinesScreen })))
@@ -34,6 +35,7 @@ const AIPlanGenerator = lazy(() => import('./AIPlanGenerator').then(module => ({
 const SmartPlanner=lazy(()=>import('./SmartPlanner').then(module=>({default:module.SmartPlanner})))
 const FeedbackScreen = lazy(() => import('./Feedback').then(module => ({ default: module.FeedbackScreen })))
 const DailyFeedback = lazy(() => import('./Feedback').then(module => ({ default: module.DailyFeedback })))
+const ScreenTimeScreen = lazy(() => import('./Focus').then(module => ({ default: module.ScreenTimeScreen })))
 const FocusScreen = lazy(() => import('./Focus').then(module => ({ default: module.FocusScreen })))
 const WellnessScreen = lazy(() => import('./Wellness').then(module => ({ default: module.WellnessScreen })))
 const TodayWellness = lazy(() => import('./Wellness').then(module => ({ default: module.TodayWellness })))
@@ -113,7 +115,7 @@ function SearchPanel({ workspace, now, openResult }: {
 }
 
 export function Shell(props: ShellProps) {
-  const [wellnessView, setWellnessView] = useState(() => location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
+  const [wellnessView, setWellnessView] = useState(() => location.hash.startsWith('#wellness/screen-time') ? 'screen-time' : location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
   const [plannerTasks, setPlannerTasks] = useState<string[]>([]), [plannerCapacity, setPlannerCapacity] = useState<number | undefined>()
   const [focusTask, setFocusTask] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
   const [focusGoal, setFocusGoal] = useState(() => location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
@@ -151,7 +153,7 @@ export function Shell(props: ShellProps) {
 
   useEffect(() => {
     function change() {
-      setWellnessView(location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
+      setWellnessView(location.hash.startsWith('#wellness/screen-time') ? 'screen-time' : location.hash.startsWith('#wellness/focus') ? 'focus' : location.hash.startsWith('#wellness/overwhelm') ? 'overwhelm' : 'dashboard')
       setFocusTask(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('task') ?? undefined : undefined)
       setFocusGoal(location.hash.startsWith('#wellness') ? new URLSearchParams(location.hash.split('?')[1]).get('goal') ?? undefined : undefined)
       setSection(currentSection())
@@ -242,7 +244,7 @@ export function Shell(props: ShellProps) {
           <div className="breadcrumb"><span>Workspace</span><ChevronRight size={13} /><strong>{section === 'AI' ? 'Align AI' : section}</strong></div>
           {demo && <span className="demo-badge"><i /> Demo mode</span>}
           <div className="top-actions">
-            <button className="icon-button"aria-label="Quick capture with AI"title="Quick capture"onClick={()=>setScheduler('capture')}><Sparkles size={18}/></button>
+            <button className="icon-button"aria-label="Quick capture"title="Quick capture"onClick={()=>setScheduler('capture')}><Sparkles size={18}/></button>
             <button className="search-button" onClick={() => setModal('search')} aria-label="Search workspace">
               <Search size={17} /><span>Search</span><kbd>Ctrl K</kbd>
             </button>
@@ -257,10 +259,10 @@ export function Shell(props: ShellProps) {
       </header>
       <main className="main-content" id="main-content">
         {activeFocus(workspace.focus) && <a className="button secondary focus-active-link" href="#wellness/focus"><Timer size={15} />{activeFocus(workspace.focus)!.status === 'paused' ? 'Focus paused · return' : 'Session active · return'}</a>}
-        {section === 'Today' && <><a className="button secondary wellness-today-shortcut" href="#wellness/overwhelm">Overwhelm Mode · choose a smaller next step</a>{workspace.wellness?.settings.show_today && <Suspense fallback={null}><TodayWellness workspace={workspace} actions={props.wellnessActions} /></Suspense>}</>}
-        {section === 'Today' && feedbackPreferences?.proactive && <Suspense fallback={null}><DailyFeedback workspace={workspace} now={now} preferences={feedbackPreferences} plan={setScheduler} /></Suspense>}
+        {section === 'Today' && <>{!workspace.dashboard?.settings.hidden.includes('future') && <Dismissible label="Hide wellness shortcut" dismiss={() => props.saveDashboard({ kind: 'settings', hidden: [...(workspace.dashboard?.settings.hidden ?? []), 'future'], collapsed: workspace.dashboard?.settings.collapsed ?? [], version: workspace.dashboard?.settings.version ?? 0 })}><a className="button secondary wellness-today-shortcut" href="#wellness/overwhelm">Overwhelm Mode · choose a smaller next step</a></Dismissible>}{workspace.wellness?.settings.show_today && <Dismissible label="Hide mood check-in" dismiss={() => props.wellnessActions.preferences({ ...workspace.wellness!.settings, show_today: false })}><Suspense fallback={null}><TodayWellness workspace={workspace} actions={props.wellnessActions} /></Suspense></Dismissible>}</>}
+        {section === 'Today' && feedbackPreferences?.proactive && (feedbackPreferences.daily || feedbackPreferences.weekly) && <Dismissible label="Hide daily suggestions and weekly review" dismiss={async () => { const saved = await props.feedbackActions.save({ ...feedbackPreferences, daily: false, weekly: false }); setFeedbackPreferences(saved) }}><Suspense fallback={null}><DailyFeedback workspace={workspace} now={now} preferences={feedbackPreferences} plan={setScheduler} /></Suspense></Dismissible>}
         {section === 'AI' && <div className="plan-switch" role="group" aria-label="AI section"><a className={!reviewOpen ? 'active' : ''} href="#ai">Assistant</a><a className={reviewOpen ? 'active' : ''} href="#ai/review">Weekly review</a></div>}
-        {section === 'Wellness' && <div className="plan-switch" role="group" aria-label="Wellness section"><a className={wellnessView === 'dashboard' ? 'active' : ''} href="#wellness">Wellness</a><a className={wellnessView === 'focus' ? 'active' : ''} href="#wellness/focus">Focus</a><a className={wellnessView === 'overwhelm' ? 'active' : ''} href="#wellness/overwhelm">Overwhelm Mode</a></div>}
+        {section === 'Wellness' && <div className="plan-switch" role="group" aria-label="Wellness section"><a className={wellnessView === 'dashboard' ? 'active' : ''} href="#wellness">Wellness</a><a className={wellnessView === 'focus' ? 'active' : ''} href="#wellness/focus">Focus</a><a className={wellnessView === 'screen-time' ? 'active' : ''} href="#wellness/screen-time">Screen time</a><a className={wellnessView === 'overwhelm' ? 'active' : ''} href="#wellness/overwhelm">Overwhelm Mode</a></div>}
         {failure && <p role="alert" className="app-notice form-error">{failure}</p>}
         <div role="status" className={status ? 'app-notice form-status' : 'sr-only'}>{status}</div>
         {section === 'Plan' && <div className="plan-switch" role="group" aria-label="Plan section">
@@ -274,6 +276,7 @@ export function Shell(props: ShellProps) {
           <button aria-pressed={goalsTab === 'analytics'} className={goalsTab === 'analytics' ? 'active' : ''} onClick={() => { window.location.hash = 'goals/analytics' }}>Analytics</button>
         </div>}
         {section === 'Today' ? <Dashboard workspace={workspace} now={now} navigate={navigate} saveDashboard={props.saveDashboard} quickAdd={() => setModal('add')} toggle={toggle} pendingTask={pendingTask} routineActions={props.routineActions} openRoutine={openRoutine} habitActions={props.habitActions} openHabits={() => { window.location.hash = 'goals/habits' }} openGoal={openGoal} />
+          : section === 'Wellness' && wellnessView === 'screen-time' ? <Suspense fallback={<p role="status">Loading screen time…</p>}><ScreenTimeScreen workspace={workspace} actions={props.focusActions} /></Suspense>
           : section === 'Wellness' && wellnessView === 'focus' ? <Suspense fallback={<p role="status">Loading focus…</p>}><FocusScreen workspace={workspace} actions={props.focusActions} initialTask={focusTask} initialGoal={focusGoal} /></Suspense>
           : section === 'Wellness' ? <Suspense fallback={<p role="status">Loading wellness…</p>}><WellnessScreen workspace={workspace} actions={props.wellnessActions} scope={props.wellnessScope} overwhelm={wellnessView === 'overwhelm'} plan={(action, ids, capacity) => { setPlannerTasks(ids); setPlannerCapacity(capacity); setSchedulerDate(dateKey(now, timezone)); setScheduler(action) }} /></Suspense>
           : section === 'Plan' ? <Suspense fallback={<p className="muted" role="status">Loading your plan…</p>}>
@@ -310,14 +313,12 @@ export function Shell(props: ShellProps) {
         close()
       }} />
     </Modal>}
-    {modal === 'add' && <Modal title="Quick add task" close={close}>
-      <QuickAddForm date={section === 'Today' ? calendarHashDate() ?? dateKey(now, timezone) : dateKey(now, timezone)} save={async (title, priority, date) => {
+    {modal === 'add' && <Suspense fallback={<p role="status">Loading quick add…</p>}><QuickAdd workspace={workspace} saveEvent={props.changeCalendar} close={close} date={section === 'Today' ? calendarHashDate() ?? dateKey(now, timezone) : dateKey(now, timezone)} add={async (title, priority, date) => {
         await add(title, priority, date)
         const view = taskView(normalizeTask({ id: '', title, priority, due_date: date, category: '', completed_at: null }), dateKey(now, timezone))
         if (section !== 'Today' || date !== (calendarHashDate() ?? dateKey(now, timezone))) navigate('Plan', view)
         close()
-      }} />
-    </Modal>}
+      }} /></Suspense>}
     {generator && <Suspense fallback={<p role="status">Loading plan generator…</p>}><AIPlanGenerator kind={generator} demo={demo} actions={props.proposalActions} close={() => setGenerator(null)} /></Suspense>}
     {scheduler&&<Suspense fallback={<p role="status">Loading smart planner…</p>}><SmartPlanner initial={scheduler} initialDate={schedulerDate} initialTaskIds={plannerTasks} initialCapacity={plannerCapacity} timezone={timezone} actions={props.schedulingActions}close={()=>{setScheduler(null);setSchedulerDate(undefined);setPlannerTasks([]);setPlannerCapacity(undefined)}}/></Suspense>}
     {modal === 'notifications' && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationCenter host={notifications} timezone={timezone} settingsInitially={notificationSettingsOpen} close={close} /></Suspense>}

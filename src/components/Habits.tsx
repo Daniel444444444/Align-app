@@ -79,7 +79,7 @@ export function HabitsScreen({ workspace, now, actions }: { workspace: Workspace
       <button className="button secondary" aria-pressed={archived} onClick={() => setArchived(!archived)}>{archived ? 'Show active habits' : 'Show archived habits'}</button></div>
     <section className="card panel habit-grid-panel"><div className="habit-week-toolbar"><button className="icon-button" aria-label="Previous habit week" onClick={() => setWeek(addHabitDays(week, -7))}><ChevronLeft size={18} /></button>
       <strong>{displayDate(week)} – {displayDate(addHabitDays(week, 6))}</strong><button className="icon-button" aria-label="Next habit week" onClick={() => setWeek(addHabitDays(week, 7))}><ChevronRight size={18} /></button>
-      <button className="button secondary" onClick={() => setWeek(habitWeek(today))}>This week</button><small className="muted">{workspace.preferences.timezone}</small></div>
+      <button className="button secondary" onClick={() => setWeek(habitWeek(today))}>This week</button></div>
       {habits.length ? <div className="habit-grid-scroll"><div className="habit-grid" role="table" aria-label="Weekly habit completion">
         <div className="habit-grid-row" role="row"><span role="columnheader">Habit</span>{days.map(day => <span role="columnheader" key={day}>{weekdays[new Date(day + 'T12:00:00Z').getUTCDay()]}<small>{Number(day.slice(-2))}</small></span>)}</div>
         {habits.map(habit => <div className="habit-grid-row" role="row" key={habit.id}><div role="cell"><button className="habit-grid-name" onClick={() => open(habit)}><HabitIcon habit={habit} /><span>{habit.title}<small>{habit.category || 'Personal'}</small></span></button></div>

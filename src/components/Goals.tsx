@@ -39,7 +39,7 @@ export function GoalsScreen({ workspace, now, initialId, select, actions, taskAc
   const progressDates = selected?.kind === 'consistency' ? consistencyDates(selected, workspace, selected.starts_on, addHabitDays(today, 1), today) : []
   return <>
     <section className="welcome task-page-heading routine-page-heading"><div><p className="date-label">Goals / Overview</p><h1>{selected?.title ?? 'Goals'}<span className="greeting-period">.</span></h1><p className="muted">{selected?.description || 'Connect the bigger picture to your next small action.'}</p></div>
-      <div className="routine-actions">{!selected&&<button className="button secondary" onClick={generate}><Sparkles size={16}/>Create Goal with AI</button>}<button className="button primary" onClick={() => setEditor(selected ?? newGoal(today))}>{selected ? 'Edit goal' : <><Plus size={17} /> New goal</>}</button></div></section>
+      <div className="routine-actions">{!selected&&<button className="button secondary" onClick={generate}><Sparkles size={16}/>Goal examples</button>}<button className="button primary" onClick={() => setEditor(selected ?? newGoal(today))}>{selected ? 'Edit goal' : <><Plus size={17} /> New goal</>}</button></div></section>
     {failure && <p role="alert" className="form-error">{failure}</p>}
     {selectedId && !selected && <section className="card panel"><Empty>This goal is unavailable.</Empty><button className="text-button" onClick={() => open()}>All goals</button></section>}
     {selected && summary ? <>

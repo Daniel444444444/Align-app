@@ -1,3 +1,4 @@
+import { runRequest } from './request'
 import { accountAI, aiService, defaultContext, type ContextOptions } from './ai'
 import { supabase, errorMessage } from './supabase'
 import { samplePlan, validatePlan, type AIProposal, type GeneratedPlan, type PlanKind } from '../../supabase/functions/_shared/ai-plans'
@@ -15,7 +16,7 @@ export interface ProposalActions {
  generate(input: GenerationRequest, signal: AbortSignal): Promise<AIProposal>
  change(proposal: AIProposal, action: ProposalAction, plan?: GeneratedPlan): Promise<AIProposal>
 }
-async function rpc<T>(name: string, args = {}): Promise<T> { if (!supabase) throw new Error('Sign in to use saved proposals.'); const { data, error } = await supabase.rpc(name,args); if (error) throw new Error(errorMessage(error)); return data as T }
+async function rpc<T>(name: string, args = {}): Promise<T> { if (!supabase) throw new Error('Sign in to use saved proposals.'); const { data, error } = await runRequest(()=>supabase!.rpc(name,args),undefined,20000); if (error) throw new Error(errorMessage(error)); return data as T }
 export const accountProposals: ProposalActions = {
  list: () => rpc('ai_proposal_records'),
  generate: async (input,signal) => {

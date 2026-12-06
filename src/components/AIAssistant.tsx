@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Check, ChevronDown, LoaderCircle, Plus, Send, ShieldCheck, Sparkles, Square, Trash2 } from 'lucide-react'
 import { accountAI, demoAI, defaultContext, contextKeys, type AIConversation, type AIMessage, type ContextOptions } from '../lib/ai'
 import { Empty, Modal } from './ui'
+import { runRequest } from '../lib/request'
 import {scheduleActions,type ScheduleAction}from'../lib/scheduling'
 const labels = { preferences: 'Basic preferences', tasks: 'Tasks (titles, dates and priorities)', calendar: 'Calendar (titles and times)', routines: 'Routine schedules', habits: 'Habit targets and schedules', goals: 'Goal titles and targets', history: 'Earlier messages in this conversation' }
 const suggestions = ['Help me choose a manageable next step.', 'How can I leave more breathing room in my day?', 'Help me think through a sustainable routine.']
@@ -33,8 +34,8 @@ export function AIAssistant({ demo,plan }: { demo: boolean;plan:(action:Schedule
   }
   useEffect(() => {
     let active = true
-    client.list().then(rows => { if (active) { setConversations(rows); setLoading(false) } }).catch(error => { if (active) { setFailure(error.message); setLoading(false) } })
-    client.status().then(status => { if (active) { setMode(status.mode); setModel(status.model); setServiceFailure('') } }).catch(error => { if (active) setServiceFailure(error.message) })
+    runRequest(()=>client.list(),undefined,20000).then(rows => { if (active) { setConversations(rows); setLoading(false) } }).catch(error => { if (active) { setFailure(error.message); setLoading(false) } })
+    runRequest(()=>client.status(),undefined,20000).then(status => { if (active) { setMode(status.mode); setModel(status.model); setServiceFailure('') } }).catch(error => { if (active) setServiceFailure(error.message) })
     return () => { active = false; controller.current?.abort() }
   }, [client])
   async function refresh(id: string) {
@@ -59,11 +60,11 @@ export function AIAssistant({ demo,plan }: { demo: boolean;plan:(action:Schedule
     const requestId = retry?.requestId ?? crypto.randomUUID(), abort = new AbortController(); controller.current = abort
     followReply.current = true; setBusy(true); setFailure(''); setFailed(null); setPartial(''); setPending({ requestId, content }); if (!retry) setDraft('')
     try {
-      await client.send(row.id, requestId, content, value => {
+      await runRequest(signal=>client.send(row.id, requestId, content, value => {
         if (value.type === 'start') { setMode(value.mode); setServiceFailure('') }
         if (value.type === 'delta') setPartial(text => text + value.text)
         if (value.type === 'done') setMessages(old => [...old.filter(message => message.id !== value.message.id), value.message].sort((a, b) => a.position - b.position))
-      }, abort.signal)
+      }, signal),abort.signal)
       await refresh(row.id)
     } catch (error) {
       setFailure(abort.signal.aborted ? 'Reply stopped. Your message can be retried.' : error instanceof Error ? error.message : 'Reply unavailable. Retry your message.')
@@ -73,11 +74,11 @@ export function AIAssistant({ demo,plan }: { demo: boolean;plan:(action:Schedule
   const lastUnfinished = [...messages].reverse().find(message => message.role === 'assistant' && message.status !== 'complete')
   const retryMessage = failed ?? (lastUnfinished?.request_id ? { requestId: lastUnfinished.request_id, content: messages.find(message => message.role === 'user' && message.request_id === lastUnfinished.request_id)?.content ?? '' } : null)
   return <>
-    <section className="welcome task-page-heading"><div><p className="date-label">Your planning companion</p><h1>Align AI<span className="greeting-period">.</span></h1><p className="muted">Think things through, one manageable step at a time.</p></div><span className="mode-label">{mode === 'live' ? 'AI-generated replies' : mode === 'demo' ? 'Demo · no live AI' : serviceFailure ? 'AI service unavailable' : 'Checking AI service'}</span></section>
+    <section className="welcome task-page-heading"><div><p className="date-label">Your planning companion</p><h1>Align AI<span className="greeting-period">.</span></h1><p className="muted">Think things through, one manageable step at a time.</p></div><span className="mode-label">{mode === 'live' ? 'AI-generated replies' : mode === 'demo' ? 'Real AI · coming soon' : serviceFailure ? 'AI service unavailable' : 'Checking AI service'}</span></section>
     {demo && <p className="ai-notice">Demo workspace: sample replies only. These conversations stay in this browser and are separate from real accounts.</p>}
-    {mode === 'demo' && <p className="ai-notice">Sample mode returns the same example reply to every message, including follow-up questions. It does not interpret questions or analyze your records. You can enable live AI later.</p>}
-    <section className="card panel"><h2>Planning actions</h2><p className="calendar-hint">Open a separate editable scheduling preview. Rules-based availability and capture work without live AI; chat itself does not save planner changes.</p><div className="planning-actions">{Object.entries(scheduleActions).map(([key,label])=><button className="button secondary"key={key}onClick={()=>plan(key as ScheduleAction)}>{label}</button>)}</div></section>
-    {serviceFailure && <div className="form-error" role="status"><p>{serviceFailure}</p><button className="text-button" disabled={busy} onClick={() => { void client.status().then(status => { setMode(status.mode); setModel(status.model); setServiceFailure('') }).catch(error => setServiceFailure(error.message)) }}>Check service again</button></div>}
+    {mode === 'demo' && <p className="ai-notice">Real AI is in progress and coming soon. For now, explore premade examples and rules-based planning. Example replies do not analyze your records.</p>}
+    <details className="card panel ai-planning-tools"><summary>Planning tools · rules-based</summary><p className="calendar-hint">Open a separate editable scheduling preview. Rules-based availability and capture work without live AI; chat itself does not save planner changes.</p><div className="planning-actions">{Object.entries(scheduleActions).map(([key,label])=><button className="button secondary"key={key}onClick={()=>plan(key as ScheduleAction)}>{label}</button>)}</div></details>
+    {serviceFailure && <div className="form-error" role="status"><p>{serviceFailure}</p><button className="text-button" disabled={busy} onClick={() => { void runRequest(()=>client.status(),undefined,20000).then(status => { setMode(status.mode); setModel(status.model); setServiceFailure('') }).catch(error => setServiceFailure(error.message)) }}>Check service again</button></div>}
     <div className="ai-layout"><aside className="card panel ai-history"><div className="panel-heading"><button className="text-button" aria-expanded={historyOpen} aria-controls="ai-history-list" onClick={() => setHistoryOpen(!historyOpen)}>Conversations <ChevronDown size={15} /></button><button className="icon-button" aria-label="New conversation" disabled={busy || saving || loading} onClick={() => void create()}><Plus size={18} /></button></div>
       {historyOpen && <div id="ai-history-list">{conversations.length ? <ul>{conversations.map(row => <li key={row.id}><button disabled={busy || saving || loading} aria-current={selected?.id === row.id ? 'page' : undefined} onClick={() => void open(row)}><strong>{row.title || 'New conversation'}</strong><small>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(row.updated_at))}</small></button></li>)}</ul> : <Empty>Your saved conversations will appear here.</Empty>}</div>}
     </aside><section className="card panel ai-chat" aria-label="AI conversation"><div className="panel-heading"><Sparkles size={18} /><h2>{selected?.title || 'A little clarity for your day'}</h2>{selected && <button className="icon-button" aria-label="Delete conversation" disabled={busy || saving || loading} onClick={() => setDeleting(true)}><Trash2 size={16} /></button>}</div>
@@ -99,7 +100,7 @@ export function AIAssistant({ demo,plan }: { demo: boolean;plan:(action:Schedule
         {busy && <article className="ai-message assistant"><strong>{mode === 'demo' ? 'Sample response' : 'Align AI · AI-generated'}</strong><p aria-live="off">{partial || 'Preparing a reply…'}</p><span role="status" className="muted"><LoaderCircle size={14} className="ai-spinner" /> {partial ? 'Reply in progress; not saved yet' : 'Waiting for a reply'}</span></article>}
       </div>
       {failure && <p className="form-error" role="alert">{failure}</p>}
-      {failure && !busy && <button className="text-button" disabled={loading || saving} onClick={() => { if (selected) void open(selected); else { setLoading(true); void client.list().then(rows => { setConversations(rows); setFailure('') }).catch(error => setFailure(error.message)).finally(() => setLoading(false)) } }}>Reload conversations</button>}
+      {failure && !busy && <button className="text-button" disabled={loading || saving} onClick={() => { if (selected) void open(selected); else { setLoading(true); void runRequest(()=>client.list(),undefined,20000).then(rows => { setConversations(rows); setFailure('') }).catch(error => setFailure(error.message)).finally(() => setLoading(false)) } }}>Reload conversations</button>}
       {retryMessage?.content && !busy && <button className="button secondary ai-retry" disabled={loading || saving || privacyBlocked} onClick={() => void send(undefined, retryMessage)}>Retry message</button>}
       <form className="ai-compose" onSubmit={event => void send(event)}><label htmlFor="ai-message-input" className="sr-only">Message Align AI</label><textarea ref={input} id="ai-message-input" value={draft} maxLength={4000} rows={3} placeholder="What would you like help thinking through?" disabled={busy || saving} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} />
         <div className="ai-compose-actions"><span className="muted">{draft.length}/4000 · Shift+Enter for a new line</span>{busy ? <button type="button" className="button secondary" onClick={() => controller.current?.abort()}><Square size={14} /> Stop reply</button> : <button className="button primary" disabled={!draft.trim() || saving || loading || privacyBlocked}><Send size={15} /> Send message</button>}</div>

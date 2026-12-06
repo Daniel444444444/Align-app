@@ -29,7 +29,7 @@ interface DashboardProps {
   saveDashboard: (mutation: DashboardMutation) => Promise<void>
   quickAdd: () => void
 }
-const titles: Record<DashboardSection, string> = { priorities: 'Top priorities', schedule: 'Schedule', tasks: 'Tasks due', overdue: 'Overdue tasks', routines: 'Daily routines', habits: 'Scheduled habits', deadlines: 'Upcoming deadlines', goals: 'Goal progress', future: 'More from Align' }
+const titles: Record<DashboardSection, string> = { priorities: 'Top priorities', schedule: 'Schedule', tasks: 'Tasks due', overdue: 'Overdue tasks', routines: 'Daily routines', habits: 'Scheduled habits', deadlines: 'Upcoming deadlines', goals: 'Goal progress', future: 'Wellness shortcuts and extras' }
 
 export function TaskList({ tasks, toggle, pendingTask, readOnly = false, openGoal }: {
   tasks: Task[]; toggle: (task: Task) => void; pendingTask: string | null; readOnly?: boolean; openGoal?: (id: string) => void
@@ -60,7 +60,7 @@ function Panel({ id, hidden, collapsed, toggle, busy, children, extra, icon = Cl
 }) {
   if (hidden.includes(id)) return null
   const expanded = !collapsed.includes(id)
-  return <section className="card panel dashboard-panel" id={id} aria-labelledby={`dashboard-${id}-title`}>
+  return <section className={`card panel dashboard-panel ${expanded ? '' : 'is-collapsed'}`} id={id} aria-labelledby={`dashboard-${id}-title`}>
     <div className="panel-heading"><IconTile icon={icon} /><h2 id={`dashboard-${id}-title`}><button className="dashboard-section-toggle" aria-expanded={expanded} aria-controls={`dashboard-${id}-content`} disabled={busy} onClick={() => toggle(id)}>{titles[id]}<ChevronRight size={15} className={expanded ? 'expanded' : ''} /></button></h2>{extra}</div>
     {expanded && <div id={`dashboard-${id}-content`}>{children}</div>}
   </section>
@@ -96,7 +96,7 @@ export function Dashboard({ workspace, now, navigate, toggle, pendingTask, routi
       <div className="dashboard-toolbar"><button className="button secondary" onClick={customize}><Settings2 size={16} /> Customize dashboard</button><button className="button primary" onClick={quickAdd}><Plus size={16} /> Add task</button></div></section>
     <div className="dashboard-date-controls"><button className="icon-button" aria-label="Previous dashboard day" onClick={() => changeDate(addDays(date, -1))}><ChevronLeft size={19} /></button>
       <label className="field">Selected date<input type="date" required value={date} onChange={e => { if (e.target.value) { try { changeDate(addDays(e.target.value, 0)) } catch { /* Ignore incomplete native date input. */ } } }} /></label>
-      <button className="icon-button" aria-label="Next dashboard day" onClick={() => changeDate(addDays(date, 1))}><ChevronRight size={19} /></button><button className="button secondary" onClick={() => changeDate(null)}>Today</button><span className="muted">{timezone}</span></div>
+      <button className="icon-button" aria-label="Next dashboard day" onClick={() => changeDate(addDays(date, 1))}><ChevronRight size={19} /></button><button className="button secondary" onClick={() => changeDate(null)}>Today</button></div>
     {failure && !modal && <p role="alert" className="form-error">{failure}</p>}
     {date !== today && <p className="dashboard-date-notice">{data.future ? 'Future preview · check-offs and daily progress become available on that date.' : 'Past date · saved checklists and habit logs are shown. Task completion and goal status reflect their current saved state.'}</p>}
     <section className="daily-hero" aria-labelledby="progress-heading"><div className="hero-copy"><p className="hero-label"><TrendingUp size={15} /> Daily progress</p>

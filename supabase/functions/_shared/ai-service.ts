@@ -135,7 +135,7 @@ export function createAIHandler(config: AIServiceConfig) {
             try {
               if (abort.signal.aborted) throw new Error('Request cancelled')
               emit({ type: 'start', mode }); let content: string, usage: Record<string, number> = {}
-              if (mode === 'demo') { content = sampleReply(); emit({ type: 'delta', text: content }) }
+              if (mode === 'demo') { content = sampleReply(input.content); emit({ type: 'delta', text: content }) }
               else {
                 const response = await fetcher('https://api.openai.com/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${config.providerKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, instructions: ALIGN_AI_SYSTEM, input: providerMessages, stream: true, store: false, reasoning: { effort: 'none' }, max_output_tokens: AI_LIMITS.outputTokens }), redirect: 'error', signal: abort.signal })
                 if (!response.ok) throw new Error('Provider unavailable')

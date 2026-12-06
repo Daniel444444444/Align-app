@@ -1,3 +1,4 @@
+import { runRequest } from './request'
 import { accountAI, aiService, defaultContext } from './ai'
 import { supabase, errorMessage } from './supabase'
 import { dateKey, type Workspace } from './model'
@@ -16,7 +17,7 @@ export interface FeedbackActions {
 }
 async function rpc<T>(name: string, args = {}): Promise<T> {
   if (!supabase) throw Error('Sign in to review your activity.')
-  const { data, error } = await supabase.rpc(name, args)
+  const { data, error } = await runRequest(()=>supabase!.rpc(name,args),undefined,20000)
   if (error) throw Error(errorMessage(error))
   return data as T
 }

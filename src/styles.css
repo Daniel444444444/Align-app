@@ -901,3 +901,20 @@ dialog { overscroll-behavior: contain; overflow-y: auto; max-height: min(calc(10
   .mobile-brand .brand-icon { margin-right: 0; }
   .topbar-inner { gap: 4px; }
 }
+
+/* Requested polish: compact collapsed cards and clear optional controls. */
+.dashboard-panel.is-collapsed { align-self: start; padding-block: 12px; }
+.dashboard-panel.is-collapsed .panel-heading { margin-bottom: 0; }
+.dismissible-card { position: relative; margin-bottom: 16px; }
+.dismissible-card > .daily-feedback { padding-right: 58px; }
+.dismissible-card > .wellness-today-shortcut { padding-right: 52px; width: 100%; justify-content: flex-start; }
+.dismiss-card { position: absolute; top: 7px; right: 7px; z-index: 1; background: var(--surface); min-width: 36px; }
+.ai-planning-tools { margin-bottom: 20px; }
+.ai-planning-tools > summary { font-weight: 700; cursor: pointer; padding-block: 6px; }
+.ai-history { padding: 14px; }
+.ai-history .panel-heading { gap: 8px; justify-content: space-between; }
+.ai-history .panel-heading > .text-button { padding-left: 0; justify-content: flex-start; gap: 6px; }
+.ai-history ul, .ai-history li { list-style: none; margin-left: 0; padding-left: 0; }
+.development-demo { margin-top: 18px; font-size: 13px; }
+.development-demo summary { cursor: pointer; padding-block: 12px; }
+@media (max-width: 800px) { .dismiss-card { min-width: 44px; } }

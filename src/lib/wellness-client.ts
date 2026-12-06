@@ -1,3 +1,4 @@
+import { runRequest } from './request'
 import { supabase, errorMessage } from './supabase'
 import { accountAI, aiService, defaultContext } from './ai'
 import { dateKey } from './model'
@@ -10,7 +11,7 @@ export interface WellnessClient {
 }
 async function rpc<T>(name: string, args = {}): Promise<T> {
   if (!supabase) throw Error('Sign in to open your private wellness records.')
-  const { data, error } = await supabase.rpc(name, args); if (error) throw Error(errorMessage(error)); return data as T
+  const { data, error } = await runRequest(()=>supabase!.rpc(name,args),undefined,20000); if (error) throw Error(errorMessage(error)); return data as T
 }
 export const accountWellness: WellnessClient = {
   read: () => rpc('wellness_records'), checkin: (action, entry) => rpc('mutate_checkin', { p_action: action, p_entry: entry }), preferences: settings => rpc('save_wellness_settings', { p_settings: settings }),

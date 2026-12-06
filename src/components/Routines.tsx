@@ -54,8 +54,8 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
     <section className="welcome task-page-heading routine-page-heading"><div><p className="date-label">Goals / Routines</p><h1>{selected ? selected.title : 'Routines'}<span className="greeting-period">.</span></h1>
       <p>{selected ? selected.description || 'A little structure, one step at a time.' : 'Build a rhythm that works for you.'}</p></div>
       <div className="routine-actions">{selected ? <button className="button primary" onClick={() => setBuilder(selected)}>Edit routine</button> : <>
-        <button className="button secondary" onClick={generate}><Sparkles size={16} /> Generate with AI</button>
-        <button className="button secondary" onClick={() => setTemplates(true)}>Starter templates</button>
+        <button className="button secondary" onClick={generate}><Sparkles size={16} /> Routine example preview</button>
+        <button className="button secondary" onClick={() => setTemplates(true)}>Routine starting points</button>
         <button className="button primary" onClick={() => setBuilder(newRoutine(today))}><Plus size={17} /> New routine</button></>}</div>
     </section>
     {failure && <p role="alert" className="form-error">{failure}</p>}
@@ -66,7 +66,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
           <button className="button secondary" disabled={busy} onClick={() => void mutate(selected.archived_at ? 'restore' : 'archive')}>{selected.archived_at ? 'Restore' : 'Archive'}</button>
           <button className="text-button" disabled={busy} onClick={() => setDeleting(true)}>Delete routine</button></div></div>
       <div className="routine-detail-grid"><section className="card panel">
-        <div className="panel-heading"><RoutineIcon routine={selected} /><h2>{displayDate(date)}</h2><span className="muted">{workspace.preferences.timezone}</span></div>
+        <div className="panel-heading"><RoutineIcon routine={selected} /><h2>{displayDate(date)}</h2></div>
         <div className="routine-date-controls"><button className="icon-button" aria-label="Previous routine week" onClick={() => open(selected.id, addDays(date, -7))}><ChevronLeft size={18} /></button>
           <button className="button secondary" onClick={() => open(selected.id, today)}>Today</button>
           <label className="field">Checklist date<input type="date" value={date} onChange={event => { if (event.target.value) open(selected.id, event.target.value) }} /></label>
@@ -81,7 +81,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
             ? 'This saved date is in the future in your current timezone. Complete it on its scheduled date.'
             : 'Preview · future checklists can change when you edit the routine. Complete them on their scheduled date.'}</p>}
           {existing && existing.definition.version !== selected.version && <p className="calendar-hint">This checklist keeps its saved steps from an earlier routine version.</p>}
-          {existing && existing.timezone !== workspace.preferences.timezone && <p className="calendar-hint">This date was saved in {existing.timezone}. Timezone changes do not move saved checklist dates.</p>}
+          {existing && existing.timezone !== workspace.preferences.timezone && <p className="calendar-hint">This checklist was saved before your timezone changed. Its original date is preserved.</p>}
           <RoutineChecklist key={occurrence.routine_id + date} occurrence={occurrence} actions={actions} habits={workspace.habits} revisions={workspace.habitRevisions} preview={preview} />
         </> : <Empty>{date < today ? 'No saved checklist for this date. Past checklists are not created retroactively.' : 'This routine is not scheduled for this date.'}</Empty>}
       </section><aside className="card panel"><h2>Completion history</h2>
@@ -106,7 +106,7 @@ export function RoutinesScreen({ workspace, now, actions, initialId, initialDate
     </>}
     {builder && <RoutineBuilder initial={builder} categories={workspace.categories} habits={workspace.habits} actions={actions} close={() => setBuilder(null)}
       saved={() => { if (!builder.version) { setArchived(false); setQuery(''); setCategory('') } }} />}
-    {templates && <Modal title="Starter templates" close={() => setTemplates(false)}><p className="muted">Choose a starting point, then edit it before saving. Templates do not contain completion records.</p>
+    {templates && <Modal title="Routine starting points" close={() => setTemplates(false)}><p className="muted">Real AI personalization is coming soon. Choose a premade starting point and customize its days, instructions and steps to make it your own. Nothing is saved until you confirm.</p>
       <div className="routine-template-list">{routineTemplates.map(template => <button className="button secondary" key={template.key} onClick={() => { setTemplates(false); setBuilder(fromTemplate(template.key, today)) }}><strong>{template.title}</strong><small>{template.description}</small></button>)}</div>
     </Modal>}
     {deleting && selected && <Modal title="Delete routine?" close={() => { if (!busy) setDeleting(false) }}><p>This permanently deletes {selected.title} and its entire completion history. Archive it to keep the history.</p>

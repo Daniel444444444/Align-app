@@ -197,6 +197,7 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
               {scheduled.filter((event) => event.task_id === task.id).slice(0, 2).map((event) =>
                 <a className="task-scheduled" key={event.key} href={`#plan/calendar?date=${event.all_day ? event.start_date : dateKey(new Date(event.starts_at), workspace.preferences.timezone)}`}>Scheduled · {event.all_day ? event.start_date
                   : `${displayDate(dateKey(new Date(event.starts_at), workspace.preferences.timezone))} ${eventTime(event.starts_at, workspace.preferences.timezone)}`}</a>)}
+              {!task.archived_at && !task.completed_at && <a className="text-button" href={`#plan/calendar?date=${today}&task=${encodeURIComponent(task.id)}`}>Schedule</a>}
               <div className="task-row-actions">
                 <button className="icon-button" aria-label={`Edit ${task.title}`} onClick={() => setEditor(task)}><Pencil size={15} /></button>
                 <button className="icon-button" aria-label={`${task.archived_at ? 'Restore' : 'Archive'} ${task.title}`} disabled={busy || pendingTask !== null}
@@ -216,6 +217,7 @@ export function TasksScreen({ workspace, now, view, selectView, toggle, pendingT
     </div>
     {editor && <Modal title={editor.version ? 'Edit task' : 'New task'} close={() => setEditor(null)}>
       {editor.version > 0 && <a className="button secondary" href={`#wellness/focus?task=${encodeURIComponent(editor.id)}`}>Start Focus</a>}
+      {editor.version > 0 && !editor.archived_at && <a className="button secondary" href={`#plan/calendar?date=${today}&task=${encodeURIComponent(editor.id)}`}>Schedule on calendar</a>}
       <TaskForm task={editor} workspace={workspace} save={async (task) => { await actions.save(task); setEditor(null) }} />
     </Modal>}
     {projectEditor && <Modal title={projectEditor.version ? 'Edit project' : 'New project'} close={() => setProjectEditor(null)}>

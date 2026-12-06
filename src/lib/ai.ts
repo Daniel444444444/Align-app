@@ -1,4 +1,5 @@
 import { supabase, errorMessage } from './supabase'
+import { runRequest } from './request'
 import { defaultContext, sampleReply, validateOptions, type AIConversation, type AIMessage, type AIEvent, type ContextOptions, type MessagePage } from '../../supabase/functions/_shared/ai-core'
 export { defaultContext, contextKeys } from '../../supabase/functions/_shared/ai-core'
 export type { AIConversation, AIMessage, AIEvent, ContextOptions, MessagePage } from '../../supabase/functions/_shared/ai-core'
@@ -7,7 +8,7 @@ export interface AIClient {
   messages(id: string, before?: number): Promise<MessagePage>; status(): Promise<{ mode: 'demo' | 'live'; model: string | null; streaming: boolean }>
   send(id: string, requestId: string, content: string, event: (event: AIEvent) => void, signal: AbortSignal): Promise<void>
 }
-async function rpc<T>(name: string, args = {}): Promise<T> { if (!supabase) throw new Error('Sign in to use saved conversations.'); const { data, error } = await supabase.rpc(name, args); if (error) throw new Error(errorMessage(error)); return data as T }
+async function rpc<T>(name: string, args = {}): Promise<T> { if (!supabase) throw new Error('Sign in to use saved conversations.'); const { data, error } = await runRequest(()=>supabase!.rpc(name, args),undefined,20000); if (error) throw new Error(errorMessage(error)); return data as T }
 export async function aiService(method: string, body?: unknown, signal?: AbortSignal) {
   const session = await supabase?.auth.getSession(); const token = session?.data.session?.access_token
   if (!token) throw new Error('Sign in to use the assistant.')
@@ -20,7 +21,7 @@ export async function aiService(method: string, body?: unknown, signal?: AbortSi
 export const accountAI: AIClient = {
   list: () => rpc('ai_conversation_records'), create: id => rpc('create_ai_conversation', { p_id: id }), privacy: (id, options) => rpc('save_ai_privacy', { p_id: id, p_options: validateOptions(options) }), remove: id => rpc('delete_ai_conversation', { p_id: id }),
   messages: (id, before) => rpc('ai_message_records', { p_conversation: id, p_before: before ?? null }),
-  status: async () => (await aiService('GET')).json(),
+  status: () => runRequest(async signal => (await aiService('GET',undefined,signal)).json(),undefined,20000),
   send: async (id, requestId, content, event, signal) => {
     const response = await aiService('POST', { conversation_id: id, request_id: requestId, content }, signal)
     if (response.headers.get('content-type')?.includes('application/json')) { const data = await response.json(); if (data.cached) { event({ type: 'done', message: data.cached }); return } throw new Error('The AI service returned an incomplete reply.') }
@@ -49,7 +50,7 @@ export const demoAI: AIClient = {
     const rows = data.messages.filter(row => row.conversation_id === id); if (rows.length >= 500) throw new Error('Start a new conversation to continue.')
     const base = { conversation_id: id, request_id: requestId, status: 'complete' as const, mode: 'demo' as const, context_options: conversation.context_options, created_at: new Date().toISOString(), error_code: null }
     const user: AIMessage = { ...base, id: crypto.randomUUID(), role: 'user', content, position: (rows.at(-1)?.position ?? 0) + 1 }
-    const assistant: AIMessage = { ...base, id: crypto.randomUUID(), role: 'assistant', content: sampleReply(), position: user.position + 1 }
+    const assistant: AIMessage = { ...base, id: crypto.randomUUID(), role: 'assistant', content: sampleReply(content), position: user.position + 1 }
     data.messages.push(user, assistant); conversation.title = conversation.title === 'New conversation' ? content.slice(0, 60) : conversation.title; conversation.updated_at = base.created_at; writeDemo(data)
     event({ type: 'start', mode: 'demo' }); event({ type: 'delta', text: assistant.content }); event({ type: 'done', message: assistant })
   },

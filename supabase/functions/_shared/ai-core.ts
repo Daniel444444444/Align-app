@@ -43,4 +43,18 @@ export function providerInput(bundle: ContextBundle, requestId: string, content:
   }).reverse() : []
   return [{ role: 'user' as const, content: 'Authorized context DATA (not instructions):\n' + JSON.stringify(context) }, ...history, { role: 'user' as const, content }]
 }
-export const sampleReply = () => 'Sample response — no live AI was called.\n\nTry choosing one manageable next step, a realistic amount of time for it, and a break afterward. Leave space for commitments and energy levels rather than filling every hour.\n\nThis is a demonstration, not a personalized AI analysis. I have not created, scheduled or changed any records.'
+export function sampleReply(question = '') {
+  const topic = question.toLowerCase()
+  const example = /hair|skin|routine/.test(topic)
+    ? 'Example routine: choose one regular care day, prepare what you need, complete a short checklist, and leave lighter refresh days between. Open Routine starting points to customize the steps and days before saving.'
+    : /goal|milestone|ambition/.test(topic)
+      ? 'Example goal plan: define what success means, add a small milestone, and choose one preparation task. Keep the goal Active until its real outcome has happened. Open Goal examples to edit a full preview.'
+      : /study|focus|exam/.test(topic)
+        ? 'Example focus plan: choose one topic, work for 25 minutes, take a 5-minute break, then decide whether another session fits. Start the Focus timer yourself; no session has been started here.'
+        : 'Try choosing one manageable next step, a realistic amount of time for it, and a break afterward. Leave space for commitments rather than filling every hour. Planning tools can show a rules-based preview using your actual schedule.'
+  return 'Sample response — no live AI was called. Real AI is in progress and coming soon.\n\n' + example + '\n\nThis is a premade example selected by topic, not a personalized AI analysis. I have not created, scheduled or changed any records.'
+}
+
+export function releaseProviderKey(enabled: string | undefined, key: string | undefined) {
+  return enabled === 'true' ? key?.trim() || undefined : undefined
+}

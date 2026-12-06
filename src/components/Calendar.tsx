@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Repeat2 } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, MapPin, Plus, Repeat2 } from 'lucide-react'
 import { addDays, addMonths, calendarRange, dateSpan, eventColor, eventsOnDay, expandEvents, layoutDay, localInstant, moveOccurrence, normalizeEvent, overlaps,
   type CalendarMutation, type CalendarOccurrence, type CalendarView } from '../lib/calendar'
 import { dateKey, eventTime, type CalendarEvent, type Workspace } from '../lib/model'
@@ -104,8 +104,8 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
       draggable onDragStart={(drag) => { drag.dataTransfer.setData('application/x-align-event', event.key); drag.dataTransfer.effectAllowed = 'move' }}
       onClick={() => open(event)}>
       <span className="calendar-event-title">{done && <Check size={13} />}{event.title}</span>
-      {!compact && <small>{event.all_day ? 'All day' : new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: timezone, timeZoneName: 'short' }).format(new Date(event.starts_at)) +
-        ' – ' + new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: timezone, timeZoneName: 'short' }).format(new Date(event.ends_at))}</small>}
+      {!compact && <small>{event.all_day ? 'All day' : new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(new Date(event.starts_at)) +
+        ' – ' + new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(new Date(event.ends_at))}</small>}
       {!compact && event.location && <small><MapPin size={11} />{event.location}</small>}
       <span className="calendar-event-tags">
         {event.recurrence_rule || event.series_id ? <Repeat2 size={11} aria-label="Recurring event" /> : null}
@@ -134,7 +134,6 @@ export function CalendarScreen({ workspace, now, initialDate, initialTaskId, sav
           <button key={item} aria-pressed={view === item} className={view === item ? 'selected' : ''} onClick={() => setView(item)}>{item}</button>)}</div>
       </div>
       <div className="calendar-options">
-        <span><Clock3 size={14} />{timezone}</span>
         <label>Jump to date<input aria-label="Calendar date" type="date" value={focus} onChange={(event) => { if (event.target.value) setFocus(event.target.value) }} /></label>
         <select aria-label="Calendar category" value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="">All categories</option>{categories.map((category) => <option key={category}>{category}</option>)}

@@ -90,7 +90,7 @@ export function AuthScreen({ demo }: { demo?: () => void }) {
       </form> : <p className="muted">{demo
         ? 'Accounts are available once Align is connected to a Supabase project. You can explore the demo now.'
         : 'Account access is temporarily unavailable. Please try again later.'}</p>}
-      {demo && <button className="button secondary w-full" onClick={demo}>Open demo workspace <ArrowRight size={16} /></button>}
+      {demo && <details className="development-demo"><summary>Development preview tools</summary><p className="calendar-hint">Local testing only. This option is excluded from production.</p><button className="button secondary w-full" onClick={demo}>Open demo workspace <ArrowRight size={16} /></button></details>}
       <details className="install-auth"><summary>Install Align on this device</summary><InstallHelp /></details>
     </section>
   </main>

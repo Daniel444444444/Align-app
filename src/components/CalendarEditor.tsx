@@ -1,36 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Temporal } from '@js-temporal/polyfill'
 import { CalendarClock, Trash2 } from 'lucide-react'
 import { addDays, expandEvents, localInstant, localParts, overlaps, type CalendarMutation, type CalendarOccurrence } from '../lib/calendar'
 import type { CalendarEvent, Workspace } from '../lib/model'
 import { errorMessage } from '../lib/supabase'
 import { Modal } from './ui'
-
-// Native time inputs accept at most millisecond precision. Keep finer stored
-// precision when the displayed date and time have not changed.
-function inputTime(time: string) { return time.replace(/(\.\d{3})\d+$/, '$1') }
-
-function fields(event: CalendarEvent) {
-  const start = localParts(event.starts_at, event.timezone)
-  const end = localParts(event.ends_at, event.timezone)
-  return { event, startDate: event.all_day ? event.start_date! : start.date,
-    endDate: event.all_day ? addDays(event.end_date!, -1) : end.date, startTime: inputTime(start.time), endTime: inputTime(end.time) }
-}
-type Fields = ReturnType<typeof fields>
-function record(input: Fields, checkRepeat = true): CalendarEvent {
-  const { event, startDate, endDate, startTime, endTime } = input
-  const savedStart = localParts(event.starts_at, event.timezone)
-  const savedEnd = localParts(event.ends_at, event.timezone)
-  const starts_at = !event.all_day && startDate === savedStart.date && startTime === inputTime(savedStart.time)
-    ? event.starts_at : localInstant(startDate, event.all_day ? '00:00' : startTime, event.timezone, !event.all_day)
-  const ends_at = !event.all_day && endDate === savedEnd.date && endTime === inputTime(savedEnd.time)
-    ? event.ends_at : localInstant(event.all_day ? addDays(endDate, 1) : endDate, event.all_day ? '00:00' : endTime, event.timezone, !event.all_day)
-  if (!event.title.trim()) throw new Error('Enter an event title.')
-  if (Temporal.Instant.compare(ends_at, starts_at) <= 0) throw new Error('The end must be after the start.')
-  if (checkRepeat && event.recurrence_until && event.recurrence_until < startDate) throw new Error('The repeat end must be on or after the first date.')
-  return { ...event, title: event.title.trim(), category: event.category.trim(), starts_at, ends_at,
-    start_date: event.all_day ? startDate : null, end_date: event.all_day ? addDays(endDate, 1) : null }
-}
+import { eventFields as fields, eventRecord as record } from '../lib/calendar-editor'
 
 export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
   draft: CalendarEvent; occurrence: CalendarOccurrence | null; workspace: Workspace;
@@ -39,7 +13,8 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
   const master = workspace.events.find((event) => event.id === draft.id)
   const recurring = Boolean(master?.recurrence_rule)
   const [scope, setScope] = useState<'series' | 'occurrence'>(recurring ? 'occurrence' : 'series')
-  const [input, setInput] = useState(() => fields(draft))
+  const [input, setInput] = useState(() => fields(draft, workspace.preferences.timezone))
+  const [multiDay, setMultiDay] = useState(() => { const value = fields(draft, workspace.preferences.timezone); return value.startDate !== value.endDate })
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
   const [allow, setAllow] = useState(false)
@@ -51,7 +26,7 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
     setAllow(false)
   }
   function timeField(key: 'startDate' | 'endDate' | 'startTime' | 'endTime', value: string) {
-    setInput((current) => ({ ...current, [key]: value }))
+    setInput((current) => ({ ...current, [key]: value, ...(key === 'startDate' && !multiDay ? { endDate: value } : {}) }))
     setAllow(false)
   }
   let conflicts: CalendarOccurrence[] = []
@@ -86,8 +61,8 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
       setInput((current) => {
         let next = { ...current, event: { ...current.event, title: current.event.title || task.title, category: current.event.category || task.category } }
         try {
-          const start = localInstant(current.startDate, current.startTime, current.event.timezone, true)
-          const end = localParts(new Date(Date.parse(start) + (task.estimated_minutes ?? 60) * 60000).toISOString(), current.event.timezone)
+          const start = localInstant(current.startDate, current.startTime, current.displayZone, true)
+          const end = localParts(new Date(Date.parse(start) + (task.estimated_minutes ?? 60) * 60000).toISOString(), current.displayZone)
           next = { ...next, endDate: end.date, endTime: end.time }
         } catch { /* Keep incomplete date/time input editable. */ }
         return next
@@ -107,10 +82,10 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
       for (let slot = Math.ceil((hours * 60 + minutes + seconds / 60) / 15) * 15; slot < 1440; slot += 15) {
         const time = String(Math.floor(slot / 60)).padStart(2, '0') + ':' + String(slot % 60).padStart(2, '0')
         let starts_at: string
-        try { starts_at = localInstant(startDate, time, event.timezone, true) } catch { continue }
+        try { starts_at = localInstant(startDate, time, input.displayZone, true) } catch { continue }
         const ends_at = new Date(Date.parse(starts_at) + duration).toISOString()
         if (!existing.some((item) => overlaps({ starts_at, ends_at }, item))) {
-          const end = localParts(ends_at, event.timezone)
+          const end = localParts(ends_at, input.displayZone)
           setInput((current) => ({ ...current, startTime: time, endTime: end.time, endDate: end.date, event: { ...current.event, all_day: false } }))
           setAllow(false)
           return
@@ -124,7 +99,8 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
       {recurring && <div className="field"><label htmlFor="event-scope">Edit</label><select id="event-scope" value={scope} disabled={busy}
         onChange={(event) => {
           const next = event.target.value as typeof scope
-          setScope(next); setInput(fields(next === 'series' ? master! : draft)); setAllow(false); setFailure('')
+          const value = fields(next === 'series' ? master! : draft, workspace.preferences.timezone)
+          setScope(next); setInput(value); setMultiDay(value.startDate !== value.endDate); setAllow(false); setFailure('')
         }}><option value="occurrence">This occurrence</option><option value="series">Entire series (resets occurrence edits)</option></select></div>}
       <label className="field">Event title<input data-initial-focus required maxLength={160} value={input.event.title}
         onChange={(event) => change('title', event.target.value)} placeholder="What’s on your calendar?" /></label>
@@ -135,21 +111,21 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
       {input.event.task_id && <p className="calendar-hint">This block schedules the original task. Its deadline stays separate.
         {input.event.recurrence_rule && ' Each recurring block links to this same task.'}</p>}
       <label className="check-label"><input type="checkbox" checked={input.event.all_day} onChange={(event) => change('all_day', event.target.checked)} /> All-day event</label>
+      <label className="check-label"><input type="checkbox" checked={multiDay} onChange={event => { setMultiDay(event.target.checked); if (!event.target.checked) timeField('endDate', input.startDate) }} />Spans more than one day</label>
       <div className="form-grid">
         <label className="field">Start date<input type="date" required value={input.startDate} onChange={(event) => timeField('startDate', event.target.value)} /></label>
-        <label className="field">End date<input type="date" required value={input.endDate} onChange={(event) => timeField('endDate', event.target.value)} /></label>
+        {multiDay && <label className="field">End date<input type="date" required value={input.endDate} onChange={(event) => timeField('endDate', event.target.value)} /></label>}
         {!input.event.all_day && <>
           <label className="field">Start time<input type="time" step="any" required value={input.startTime} onChange={(event) => timeField('startTime', event.target.value)} /></label>
           <label className="field">End time<input type="time" step="any" required value={input.endTime} onChange={(event) => timeField('endTime', event.target.value)} /></label>
         </>}
       </div>
-      <p className="calendar-hint">Start date and End date describe one occurrence. For a repeating time slot, keep them on the same date and use Repeat until below for the last repeat day.</p>
+      <p className="calendar-hint">Choose when one event happens. To repeat it, use Repeat event and choose the last repeat date below.</p>
       {input.event.recurrence_rule && input.endDate > input.startDate && <div className="calendar-conflicts">
         <strong>Each repeat currently spans multiple dates.</strong>
         <p>Every occurrence lasts from its Start date to its End date. Repeating a long event can make its occurrences overlap.</p>
         <button type="button" className="text-button" onClick={() => timeField('endDate', input.startDate)}>End each occurrence on its start date</button>
       </div>}
-      <label className="field">Event timezone<input required maxLength={80} value={input.event.timezone} onChange={(event) => change('timezone', event.target.value)} /></label>
       {!input.event.all_day && <button type="button" className="text-button" onClick={freeSlot}><CalendarClock size={16} /> Find a free slot after this time</button>}
       <div className="form-grid">
         <label className="field">Category<input list={categoryId} maxLength={80} value={input.event.category} onChange={(event) => change('category', event.target.value)} /></label>
@@ -161,9 +137,9 @@ export function CalendarEditor({ draft, occurrence, workspace, save, close }: {
         <div className="field"><label htmlFor="event-repeat">Repeat event</label><select id="event-repeat" value={input.event.recurrence_rule ?? ''} onChange={(event) => change('recurrence_rule', (event.target.value || null) as CalendarEvent['recurrence_rule'])}>
           <option value="">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
         </select></div>
-        {input.event.recurrence_rule && <label className="field">Repeat until (optional)<input type="date" value={input.event.recurrence_until ?? ''}
+        {input.event.recurrence_rule && <label className="field">Last repeat date (optional)<input type="date" min={input.startDate} value={input.event.recurrence_until ?? ''}
           onChange={(event) => change('recurrence_until', event.target.value || null)} /></label>}
-        {input.event.recurrence_rule && <p className="calendar-hint">Repeat until is the last date an occurrence can start. Leave it empty to keep repeating.</p>}
+        {input.event.recurrence_rule && <p className="calendar-hint">Repeats {input.event.recurrence_rule === 'daily' ? 'every day' : input.event.recurrence_rule === 'weekly' ? 'every week' : 'every month'}{input.event.recurrence_until ? ` through ${input.event.recurrence_until}` : ', with no end date'}. Each repeat keeps this event’s duration.</p>}
       </>}
       {input.event.recurrence_rule && <p className="calendar-hint">Repeats follow the event’s local time. Skipped daylight-saving times shift forward; repeated hours use the later offset.</p>}
       <fieldset className="reminder-options"><legend>Reminders</legend>{[[0, 'At start'], [5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [1440, '1 day']].map(([minutes, label]) =>

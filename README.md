@@ -1,5 +1,22 @@
 # Align
 
+## December 5 usability updates
+
+Refresh or restart your local Align server to load the web changes. **No new SQL query, API key or billing setup is required.** Quick add now offers Task, Event and Schedule task; tasks also have Schedule links. Events default to one day, with a separate last-repeat date. The saved timezone is managed in Profile and settings; calendar displays use it automatically.
+
+Today cards have X controls. Restore the wellness shortcut under Customize dashboard → Wellness shortcuts and extras, the mood card under Wellness preferences, and daily/weekly suggestions under Weekly review → Feedback preferences. Screen time now has its own Wellness tab with manual tracking and personal goals; the web app cannot read device-wide usage or block apps.
+
+Real AI is **coming soon**, including for initial release. Use premade topic examples, editable Routine starting points and rules-based planning now. Example previews never create planner records until explicitly approved. Stop works during stalled setup, and bounded requests provide retry/recovery messages rather than waiting indefinitely. A timed-out server request may still have finished: inspect saved records/previews before retrying.
+
+The changed server-side example replies and default-off live-AI guard require updating the existing **align-ai** function once. Frontend changes do not require a new migration. The ignored, generated `align-ai-dashboard.local` file packages the complete updated function for the dashboard fallback:
+
+1. Open `align-ai-dashboard.local` in Notepad from this project folder, then select all and copy.
+2. In Supabase, open **Edge Functions → align-ai → Code → index.ts**. Replace its contents with the copied bundle.
+3. Click **Deploy updates**. Keep existing function settings and secrets unchanged. The bundled handler still authenticates every request.
+4. Refresh Align and try two different example topics, such as a focus session and a routine.
+
+No provider setup is needed. Keep `ALIGN_LIVE_AI_ENABLED` unset or false; merely adding a provider key must not turn live AI on. Future live activation requires separate authorization and frontend configuration changes. The server bundle is generated from repository sources, contains no embedded credential values and is excluded from Git. Regenerate it after server changes.
+
 Align includes accounts, tasks/projects, calendar time blocks, routines, habits, goals, Today, Analytics, AI chat, routine/goal drafts, Stage 4C smart scheduling/quick capture and Stage 4D weekly reviews/optional feedback, Stage 5A Focus/manual distraction planning, Stage 5B Wellness/private journal/Overwhelm Mode, Stage 5C notifications/reminders, and Stage 5D mobile/PWA preparation.
 
 If Stage 5C already works, Stage 5D needs no new database query or Edge deployment. See [installation and mobile testing](#install-align-and-test-mobile-preparation-stage-5d). Earlier setup below is retained for projects missing those stages; do not repeat successful migrations.
@@ -255,7 +272,9 @@ The function accepts `http://localhost:5173` and `http://127.0.0.1:5173` by defa
 
 Supabase supplies the server's database keys automatically; the code supports new named key dictionaries and legacy keys. You do not put these server keys in `.env.local`. After deployment, restart Align with **Ctrl+C**, answer **Y** if asked, then run `npm.cmd run dev`. Open **Align AI** and send a message. With no provider key you should see **Demo · no live AI** and **Sample response · no live AI**, while real account conversations still persist in Supabase.
 
-### 3. Optional: enable real AI replies
+### 3. Future live AI setup · deferred beyond initial release
+
+Do not perform this setup for the current release. Real AI remains coming soon. Future activation requires separate approval, enabling the frontend live-AI controls and the server `ALIGN_LIVE_AI_ENABLED` switch. The historical provider steps below are retained for that later work; adding a key alone no longer enables real replies.
 
 1. Open the [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart) and sign into/create an API account. Create an API project/key and check the API billing/credits page; do not assume your chat subscription supplies a server key or unlimited API usage.
 2. Review the current [model pricing](https://developers.openai.com/api/docs/models/gpt-6-luna), set budget/usage alerts where available and monitor charges. The default is efficient `gpt-6-luna` with reasoning disabled for routine requests. App request limits reduce use but are not a dollar-denominated spending guarantee. Supabase usage is subject to your Supabase plan too.
@@ -266,7 +285,7 @@ The implementation uses the [OpenAI Responses API](https://developers.openai.com
 
 ## Manually verify Stage 4A
 
-If your signed-in account already saves conversations and shows sample replies, the migration and function setup are working for that flow: do not rerun them for this review. Restart/refresh Align to pick up the chat fixes. Sample mode intentionally returns the same example for every question, including follow-ups; it does not analyze your records. You can leave real AI disabled and enable it later. Live response quality and provider streaming checks remain deferred until then.
+If your signed-in account already saves conversations and shows sample replies, the migration and function setup are working for that flow: do not rerun successful migrations. The December 5 server update adds distinct premade examples selected by topic; older deployments still repeat the earlier example until `align-ai` is updated. Examples do not analyze your records. Real AI stays disabled through initial release; paid-provider quality and streaming remain deferred.
 
 1. Open **Align AI**. Click **+** next to **Conversations**, choose a suggested prompt or type a message, then send. Verify the reply is clearly labeled sample or AI-generated. Sample mode must never pretend to analyze your records or use a live model.
 2. With real AI enabled, confirm loading/streaming indicators appear. Try **Stop reply**, then **Retry message**. Retry a failed request and confirm the original user message is not duplicated. You may need to wait briefly if an interrupted reply is still pending. Test a temporary service/provider failure only with a disposable setup, not by sharing your key.

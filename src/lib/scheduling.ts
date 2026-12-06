@@ -1,3 +1,4 @@
+import { runRequest } from './request'
 import {accountAI,aiService,defaultContext}from'./ai'
 import {supabase,errorMessage}from'./supabase'
 import {dateKey,type Workspace}from'./model'
@@ -8,7 +9,7 @@ import {addDate,buildSchedule,localTimestamp,scheduleConflicts,validateScheduleI
 export {scheduleActions,defaultWorkSettings,scheduleConflicts,localParts,localTimestamp,addDate}from'../../supabase/functions/_shared/scheduling'
 export type{ScheduleAction,ScheduleInput,ScheduleContext,SchedulePlan,ScheduleProposal,ScheduleOp,WorkSettings}from'../../supabase/functions/_shared/scheduling'
 export interface SchedulingActions{settings():Promise<WorkSettings>;saveSettings(settings:WorkSettings):Promise<void>;context(input:ScheduleInput):Promise<ScheduleContext>;list():Promise<ScheduleProposal[]>;generate(input:ScheduleInput,signal:AbortSignal):Promise<ScheduleProposal>;change(proposal:ScheduleProposal,action:'edit'|'reject'|'approve',plan?:SchedulePlan):Promise<ScheduleProposal>}
-async function rpc<T>(name:string,args={}):Promise<T>{if(!supabase)throw Error('Sign in to use saved schedules.');const{data,error}=await supabase.rpc(name,args);if(error)throw Error(errorMessage(error));return data as T}
+async function rpc<T>(name:string,args={}):Promise<T>{if(!supabase)throw Error('Sign in to use saved schedules.');const{data,error}=await runRequest(()=>supabase!.rpc(name,args),undefined,20000);if(error)throw Error(errorMessage(error));return data as T}
 export const scheduleDays=(action:ScheduleAction)=>['week','reschedule','simplify','capture'].includes(action)?7:1
 export const accountScheduling:SchedulingActions={settings:()=>rpc('work_settings'),saveSettings:async settings=>{await rpc('save_work_settings',{s:validateSettings(settings)})},context:input=>rpc('scheduling_context',{p_start:input.start_date,p_days:scheduleDays(input.action),p_settings:input.settings}),list:()=>rpc('schedule_proposal_records'),generate:async(input,signal)=>{await accountAI.create(input.conversation_id);await accountAI.privacy(input.conversation_id,{...defaultContext(),history:false});return(await(await aiService('POST',input,signal)).json()).proposal},change:(proposal,action,plan)=>rpc('change_schedule_proposal',{p_id:proposal.id,p_version:proposal.version,p_action:action,p_payload:plan??null})}
 export function demoScheduleContext(w:Workspace,input:ScheduleInput,now=new Date()):ScheduleContext{
